@@ -15,8 +15,8 @@
 :root{--bg:#000;--bar:#16171a;--line:#2a2c31;--ink:#f2f2f2;--dim:#9a9ca3;--acc:#ffb020;--ok:#3ccf6e;--bad:#ff5a4f}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
-#app{position:fixed;inset:0;display:flex;flex-direction:column;background:#000}
-#stage{position:relative;flex:1;overflow:hidden;background:#000}
+#app{position:fixed;inset:0;background:#000;overflow:hidden}
+#stage{position:absolute;inset:0;overflow:hidden;background:#000}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 #empty{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:24px}
 #empty h1{margin:0;font-size:34px;line-height:1.1;font-weight:650}
@@ -31,7 +31,8 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 .fb:active{transform:scale(.94)}
 #flash{position:absolute;top:18px;left:50%;transform:translateX(-50%);background:rgba(20,20,22,.75);padding:8px 16px;border-radius:20px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none}
 #flash.on{opacity:1}
-#bar{display:flex;align-items:center;gap:10px;padding:10px max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:var(--bar);border-top:1px solid var(--line);flex-wrap:wrap}
+#bar{display:flex;align-items:center;gap:10px;padding:10px max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:rgba(22,23,26,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);flex-wrap:wrap;position:absolute;left:0;right:0;bottom:0;z-index:3;transition:transform .25s,opacity .25s}
+#bar.hid{transform:translateY(105%);opacity:0;pointer-events:none}
 #bar button{min-height:46px;min-width:46px;border-radius:12px;border:1px solid var(--line);background:#222428;color:var(--ink);font:600 16px/1 inherit;padding:0 14px;cursor:pointer}
 #bar button:active{background:#33363c}
 #bar button:focus-visible,.fb:focus-visible,.pick:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -54,24 +55,29 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 .card button.pri{background:var(--acc);color:#111;border:0}
 code{background:#0d0e10;border:1px solid var(--line);padding:2px 6px;border-radius:6px;font-size:14px;overflow-wrap:anywhere}
 .note{font-size:13px;color:var(--dim)}
-#lib{position:absolute;top:0;bottom:0;left:0;width:min(380px,88%);background:var(--bar);border-right:1px solid var(--line);transform:translateX(-102%);transition:transform .25s;z-index:4;display:flex;flex-direction:column}
+#lib{position:absolute;top:0;bottom:0;left:0;display:flex;transform:translateX(-102%);transition:transform .25s;z-index:4;max-width:100%}
 #lib.on{transform:none}
-#libhead{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid var(--line)}
-#libhead input{flex:1;font:16px/1 inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0d0e10;color:var(--ink)}
-#libhead button,#libfoot button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#26282d;color:var(--ink);font:600 15px/1 inherit;padding:0 12px;cursor:pointer}
+.pane{width:min(300px,88vw);background:var(--bar);border-right:1px solid var(--line);display:flex;flex-direction:column;box-shadow:8px 0 30px rgba(0,0,0,.35)}
+#pv{width:min(400px,88vw);display:none;background:#1c1d21}
+#lib.two #pv{display:flex}
+.ph{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid var(--line);min-height:68px}
+.ph b{flex:1;font-size:18px;overflow-wrap:anywhere}
+.ph input{flex:1;font:16px/1 inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0d0e10;color:var(--ink)}
+.ph button,#libfoot button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#26282d;color:var(--ink);font:600 15px/1 inherit;padding:0 12px;cursor:pointer}
 #libfoot{padding:10px 12px max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;color:var(--dim);font-size:13px}
-#list{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 0}
-#list details{border-bottom:1px solid var(--line)}
-#list summary{padding:12px 14px;font-weight:650;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:8px}
-#list summary::-webkit-details-marker{display:none}
-#list summary span{color:var(--dim);font-weight:400;font-size:14px}
-.it{display:flex;width:100%;text-align:left;gap:10px;align-items:center;background:none;border:0;color:var(--ink);font:15px/1.3 inherit;padding:11px 14px 11px 22px;min-height:46px;cursor:pointer}
+.pl{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 0}
+.it{display:flex;width:100%;text-align:left;gap:10px;align-items:center;background:none;border:0;border-bottom:1px solid #222429;color:var(--ink);font:16px/1.3 inherit;padding:12px 14px;min-height:50px;cursor:pointer}
 .it:active{background:#26282d}
-.it.cur{background:#2b2410;color:var(--acc)}
-.it b{flex:1;font-weight:400;overflow-wrap:anywhere}
+.it.sel{background:#2a2c31}
+.it.cur{color:var(--acc)}
+.it b{flex:1;font-weight:500;overflow-wrap:anywhere}
+.it b small{display:block;color:var(--dim);font-weight:400;font-size:13px}
 .it i{font-style:normal;color:var(--dim);font-size:13px;white-space:nowrap}
 .it i.done{color:var(--ok)}
-#list .none{padding:20px 14px;color:var(--dim)}
+.it.fold b{font-weight:650}
+.it.fold::after{content:"›";color:var(--dim);font-size:22px;line-height:1}
+.pl .none{padding:20px 14px;color:var(--dim)}
+@media(max-width:760px){#pv{position:absolute;left:0;top:0;bottom:0}}
 .pick2{background:#26282d;color:var(--ink);border:1px solid var(--line)}
 @media(max-width:700px){#seekwrap{order:5;flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){#float,#flash,#lib{transition:none}}
@@ -93,10 +99,16 @@ code{background:#0d0e10;border:1px solid var(--line);padding:2px 6px;border-radi
       <button class="fb" id="fFwd" aria-label="Forward 5 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V1l5 5-5 5V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/></svg><small>5</small></button>
     </div>
     <div id="flash"></div>
-    <div id="lib" aria-label="Video list">
-      <div id="libhead"><input id="q" type="search" placeholder="Search videos" aria-label="Search videos" autocomplete="off"><button id="libClose" aria-label="Close list">Close</button></div>
-      <div id="list"><div class="none">No folder chosen yet.</div></div>
-      <div id="libfoot"><button id="pickDir2">Choose folder</button><span id="libcount"></span></div>
+    <div id="lib" aria-label="Video library">
+      <div class="pane" id="pf">
+        <div class="ph"><input id="q" type="search" placeholder="Search all videos" aria-label="Search all videos" autocomplete="off"><button id="libClose" aria-label="Close">Close</button></div>
+        <div id="flist" class="pl"><div class="none">No folder chosen yet.</div></div>
+        <div id="libfoot"><button id="pickDir2">Choose folder</button><span id="libcount"></span></div>
+      </div>
+      <div class="pane" id="pv">
+        <div class="ph"><b id="vt"></b><button id="pvBack" aria-label="Back to folders">Back</button></div>
+        <div id="vlist" class="pl"></div>
+      </div>
     </div>
     <div id="sheet">
       <div class="card">
@@ -141,7 +153,7 @@ let url=null,hideT=0,flashT=0,es=null,retryT=0,lock=null;
 
 // ---------- files and library ----------
 const VID=/\.(mp4|m4v|mov|webm|mkv|avi|3gp)$/i;
-let lib=[],curKey='';
+let lib=[],curKey='',selFolder=null;const MAIN='Main folder';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const natural=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
 function pick(){$('file').value='';$('file').click()}
@@ -151,27 +163,34 @@ $('file').onchange=()=>{const f=$('file').files[0];if(f)load(f,f.name)};
 $('dir').onchange=()=>{
   const fs=[...$('dir').files].filter(f=>VID.test(f.name)||/^video\//.test(f.type));
   if(!fs.length){flash('No videos found in that folder');return}
-  lib=fs.map(f=>{const path=f.webkitRelativePath||f.name,parts=path.split('/');parts.shift();const name=parts.pop()||f.name;return{f,key:path,name,folder:parts.join(' / ')||'(main folder)'}});
-  lib.sort((a,b)=>natural(a.folder,b.folder)||natural(a.name,b.name));
+  lib=fs.map(f=>{const path=f.webkitRelativePath||f.name,parts=path.split('/');parts.shift();const name=parts.pop()||f.name;return{f,key:path,name,top:parts[0]||MAIN,sub:parts.slice(1).join(' / '),rel:parts.slice(1).concat(name).join('/')}});
+  lib.sort((a,b)=>natural(a.top,b.top)||natural(a.rel,b.rel));
   store.set('libroot',(lib[0].key.split('/')[0])||'');
-  renderLib();openLib();
+  selFolder=null;openLib();
 };
 function load(f,key){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);curKey=key;v.src=url;v.playbackRate=rate;$('empty').style.display='none';store.set('last',key);v.play().catch(()=>{});flash(f.name);renderLib()}
 function posOf(k){const x=parseFloat(store.get('pos:'+k));return isNaN(x)?0:x}
+function tagOf(k){const p=posOf(k);return p<0?'<i class="done">done</i>':p>0?'<i>'+fmt(p)+'</i>':''}
 function renderLib(){
-  const q=$('q').value.trim().toLowerCase(),groups=new Map();
-  for(const [i,it] of lib.entries()){if(q&&!(it.name+' '+it.folder).toLowerCase().includes(q))continue;if(!groups.has(it.folder))groups.set(it.folder,[]);groups.get(it.folder).push(i)}
+  const q=$('q').value.trim().toLowerCase();
   $('libcount').textContent=lib.length?lib.length+' videos':'';
-  if(!lib.length){$('list').innerHTML='<div class="none">No folder chosen yet.</div>';return}
-  if(!groups.size){$('list').innerHTML='<div class="none">Nothing matches.</div>';return}
-  const one=groups.size<=8;
-  $('list').innerHTML=[...groups].map(([folder,ids])=>{
-    const open=one||q||ids.some(i=>lib[i].key===curKey);
-    return '<details'+(open?' open':'')+'><summary>'+esc(folder)+'<span>'+ids.length+'</span></summary>'+ids.map(i=>{const it=lib[i],p=posOf(it.key);const tag=p<0?'<i class="done">done</i>':p>0?'<i>'+fmt(p)+'</i>':'';return '<button class="it'+(it.key===curKey?' cur':'')+'" data-i="'+i+'"><b>'+esc(it.name)+'</b>'+tag+'</button>'}).join('')+'</details>'}).join('');
+  if(!lib.length){$('flist').innerHTML='<div class="none">No folder chosen yet.</div>';$('lib').classList.remove('two');return}
+  const folders=[];const cnt=new Map();
+  for(const it of lib){if(!cnt.has(it.top)){cnt.set(it.top,0);folders.push(it.top)}cnt.set(it.top,cnt.get(it.top)+1)}
+  folders.sort((a,b)=>a===MAIN?-1:b===MAIN?1:natural(a,b));
+  const curTop=(lib.find(it=>it.key===curKey)||{}).top;
+  $('flist').innerHTML=folders.map(f=>'<button class="it fold'+(f===selFolder&&!q?' sel':'')+(f===curTop?' cur':'')+'" data-f="'+esc(f)+'"><b>'+esc(f)+'</b><i>'+cnt.get(f)+'</i></button>').join('');
+  let ids=[];
+  if(q){ids=lib.map((it,i)=>i).filter(i=>(lib[i].name+' '+lib[i].top+' '+lib[i].sub).toLowerCase().includes(q));$('vt').textContent=ids.length+' found'}
+  else if(selFolder!==null){ids=lib.map((it,i)=>i).filter(i=>lib[i].top===selFolder);$('vt').textContent=selFolder}
+  $('lib').classList.toggle('two',!!q||selFolder!==null);
+  $('vlist').innerHTML=ids.length?ids.map(i=>{const it=lib[i],sub=q?[it.top,it.sub].filter(x=>x&&x!==MAIN).join(' / '):it.sub;return '<button class="it'+(it.key===curKey?' cur':'')+'" data-i="'+i+'"><b>'+esc(it.name)+(sub?'<small>'+esc(sub)+'</small>':'')+'</b>'+tagOf(it.key)+'</button>'}).join(''):'<div class="none">Nothing here.</div>';
 }
-$('list').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;const it=lib[+b.dataset.i];load(it.f,it.key);closeLib()});
+$('flist').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;$('q').value='';selFolder=b.dataset.f;renderLib();$('vlist').scrollTop=0});
+$('vlist').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;const it=lib[+b.dataset.i];load(it.f,it.key);closeLib()});
+$('pvBack').onclick=()=>{selFolder=null;$('q').value='';renderLib()};
 $('q').addEventListener('input',renderLib);
-function openLib(){renderLib();$('lib').classList.add('on')}function closeLib(){$('lib').classList.remove('on')}
+function openLib(){if(selFolder===null&&curKey){const c=lib.find(it=>it.key===curKey);if(c)selFolder=c.top}renderLib();$('lib').classList.add('on');showUI()}function closeLib(){$('lib').classList.remove('on');showUI()}
 $('libBtn').onclick=()=>{if(!lib.length&&!v.src){pickDir();return}$('lib').classList.contains('on')?closeLib():openLib()};$('libClose').onclick=closeLib;
 const last=store.get('last');if(last)$('lastname').textContent='Last time: '+last;
 // remember where you stopped in each video
@@ -259,6 +278,17 @@ $('newTopic').onclick=()=>{topic=randTopic();store.set('topic',topic);showTopic(
 async function copy(t,b){try{await navigator.clipboard.writeText(t);const o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1200)}catch(e){$(b===$('copyUrl')?'url':'topic').select();flash('Select and copy by hand')}}
 $('copyTopic').onclick=e=>copy(topic,e.currentTarget);$('copyUrl').onclick=e=>copy(cmdUrl('toggle'),e.currentTarget);
 $('test').onclick=()=>{fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'toggle'}).then(r=>flash(r.ok?'Test sent':'Test failed')).catch(()=>flash('Test failed'))};
+
+// ---------- bottom bar auto-hide ----------
+let barT=0;
+function busy(){return !v.src||$('lib').classList.contains('on')||$('sheet').classList.contains('on')||dragging||document.activeElement===$('q')}
+function showUI(){$('bar').classList.remove('hid');clearTimeout(barT);barT=setTimeout(hideUI,3000)}
+function hideUI(){if(busy()){barT=setTimeout(hideUI,3000);return}$('bar').classList.add('hid')}
+document.addEventListener('pointerdown',showUI,true);
+document.addEventListener('keydown',showUI,true);
+v.addEventListener('loadeddata',showUI);
+$('seek').addEventListener('change',showUI);
+$('close').addEventListener('click',showUI);
 
 // ---------- keyboard ----------
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();toggle()}else if(e.key==='ArrowLeft')skip(-5);else if(e.key==='ArrowRight')skip(5)});
