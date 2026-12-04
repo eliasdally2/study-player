@@ -55,6 +55,10 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 .card button.pri{background:var(--acc);color:#111;border:0}
 code{background:#0d0e10;border:1px solid var(--line);padding:2px 6px;border-radius:6px;font-size:14px;overflow-wrap:anywhere}
 .note{font-size:13px;color:var(--dim)}
+.pair{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.pair>div:last-child{flex:1 1 220px}
+#qr{background:#fff;padding:10px;border-radius:12px;width:200px;height:200px;flex:none}
+#qr svg{width:100%;height:100%;display:block}
 #lib{position:absolute;top:0;bottom:0;left:0;display:flex;transform:translateX(-102%);transition:transform .25s;z-index:4;max-width:100%}
 #lib.on{transform:none}
 .pane{width:min(300px,88vw);background:var(--bar);border-right:1px solid var(--line);display:flex;flex-direction:column;box-shadow:8px 0 30px rgba(0,0,0,.35)}
@@ -113,17 +117,21 @@ code{background:#0d0e10;border:1px solid var(--line);padding:2px 6px;border-radi
     <div id="sheet">
       <div class="card">
         <h2>Remote setup</h2>
-        <p>This page listens on a private channel. Anything sent to it controls the video.</p>
-        <div class="row"><input id="topic" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Channel"><button id="copyTopic">Copy</button></div>
+        <p>This player has its own private channel and password. It ignores any command that doesn't carry the password.</p>
+        <div class="pair">
+          <div id="qr" aria-label="QR code for setting up the remote"></div>
+          <div>
+            <p><b>Set up the M4:</b> scan this code with its Camera. It opens a setup page with your Shortcut URL ready to copy.</p>
+            <p class="note">Or copy the URL here and paste it into the Shortcut yourself.</p>
+          </div>
+        </div>
         <div class="row"><input id="url" readonly aria-label="Shortcut URL"><button id="copyUrl" class="pri">Copy URL</button></div>
-        <div class="row"><button id="newTopic">New random channel</button><button id="test">Send test "toggle"</button></div>
-        <p><b>Shortcut on the M4:</b></p>
-        <ol>
-          <li>Open Shortcuts, make a new shortcut, and add one action: <b>Get Contents of URL</b>.</li>
-          <li>Paste the URL above into it. Leave the method as GET. Nothing else is needed.</li>
-          <li>Name it "Toggle video". Then go to Settings, Apple Pencil, Squeeze, choose <b>Shortcut</b> and pick it.</li>
-        </ol>
-        <p class="note">Other commands: change <code>message=toggle</code> to <code>play</code> <code>pause</code> <code>back5</code> <code>fwd5</code> <code>faster</code> <code>slower</code>. Keep this page in front and the iPad unlocked; it keeps the screen awake while playing and reconnects when you return.</p>
+        <p><b>Pairing code</b> (channel and password). It stays the same on this iPad. If Safari ever forgets it, paste it here and tap Restore, and your Shortcut keeps working.</p>
+        <div class="row"><input id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Pairing code"><button id="copyCode">Copy</button><button id="restore">Restore</button></div>
+        <p class="note">Best: tap Share, then <b>Add to Home Screen</b>, and open the player from that icon. The icon carries this pairing, so it never changes.</p>
+        <div class="row"><button id="test">Send test</button><button id="newPair">New channel and password</button></div>
+        <p class="note">Shortcut: one <b>Get Contents of URL</b> action with that URL, method GET. Then Settings, Apple Pencil, Squeeze, choose the shortcut. A new channel and password stop the old Shortcut working until you set it up again. Keep this page in front and the iPad unlocked.</p>
+        <p class="note" id="rej"></p>
         <div class="row"><button id="close" class="pri">Done</button></div>
       </div>
     </div>
@@ -141,6 +149,7 @@ code{background:#0d0e10;border:1px solid var(--line);padding:2px 6px;border-radi
     <button id="gear" aria-label="Remote setup">Remote</button>
   </div>
 </div>
+<script src="qrcode.min.js"></script>
 <input type="file" id="file" accept="video/*,.mp4,.m4v,.mov,.webm,.mkv" hidden>
 <input type="file" id="dir" webkitdirectory multiple hidden>
 <script>
@@ -239,8 +248,18 @@ async function wake(on){try{if(on&&!lock&&navigator.wakeLock){lock=await navigat
 // ---------- remote (ntfy) ----------
 function randTopic(){const a='abcdefghijkmnpqrstuvwxyz23456789',b=new Uint8Array(20);crypto.getRandomValues(b);return 'studyplay-'+[...b].map(x=>a[x%a.length]).join('')}
 let topic=store.get('topic');if(!topic){topic=randTopic();store.set('topic',topic)}
-const cmdUrl=c=>'https://ntfy.sh/'+topic+'/publish?message='+c;
-function showTopic(){$('topic').value=topic;$('url').value=cmdUrl('toggle')}
+function randKey(n){const a='abcdefghijkmnpqrstuvwxyz23456789',b=new Uint8Array(n);crypto.getRandomValues(b);return [...b].map(x=>a[x%a.length]).join('')}
+let key=store.get('key');if(!key||!/^[a-z0-9]{16,}$/.test(key)){key=randKey(24);store.set('key',key)}
+// a pairing in the page address (#channel.password) always wins, so a bookmark or Home Screen icon keeps the same pairing for good
+const PAIR=/^(studyplay-[a-z0-9]{8,64})\.([a-z0-9]{16,64})$/;
+function adopt(code){const m=PAIR.exec(String(code).trim().replace(/^.*#/,''));if(!m)return false;topic=m[1];key=m[2];store.set('topic',topic);store.set('key',key);return true}
+adopt(decodeURIComponent(location.hash.slice(1)));
+function markUrl(){try{history.replaceState(null,'',location.pathname+location.search+'#'+topic+'.'+key)}catch(e){}}
+markUrl();
+const cmdUrl=c=>'https://ntfy.sh/'+topic+'/publish?message='+c+'.'+key;
+const base=()=>location.href.split('#')[0].replace(/index\.html$/,'');
+const setupUrl=()=>base()+'setup.html#'+topic+'.'+key;
+function showTopic(){$('url').value=cmdUrl('toggle');$('code').value=topic+'.'+key;try{const q=qrcode(0,'M');q.addData(setupUrl());q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){$('qr').textContent='QR code unavailable'}}
 showTopic();
 function status(c,t){$('dot').className=c;$('stt').textContent=t}
 function connect(){
@@ -249,9 +268,14 @@ function connect(){
   status('wait','Connecting…');
   try{es=new EventSource('https://ntfy.sh/'+encodeURIComponent(topic)+'/sse')}catch(e){status('bad','Remote blocked');retryT=setTimeout(connect,5000);return}
   es.addEventListener('open',()=>status('ok','Remote ready'));
-  es.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.event&&m.event!=='message')return;status('ok','Remote ready');cmd(String(m.message||'').trim().toLowerCase())};
+  es.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.event&&m.event!=='message')return;status('ok','Remote ready');check(String(m.message||'').trim())};
   es.onerror=()=>{if(es&&es.readyState===2){status('bad','Offline, retrying');retryT=setTimeout(connect,3000)}else status('wait','Reconnecting…')};
 }
+let rejected=0;
+function same(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
+function check(msg){const i=msg.lastIndexOf('.');const c=i>0?msg.slice(0,i).toLowerCase():'',k=i>0?msg.slice(i+1):'';
+  if(same(k,key)){cmd(c);return}
+  rejected++;$('rej').textContent='Ignored '+rejected+' command'+(rejected>1?'s':'')+' without the right password since this page opened.';flash('Ignored a command without the password')}
 function cmd(c){
   if(c==='toggle'||c==='playpause')toggle();
   else if(c==='play')play();
@@ -273,11 +297,14 @@ connect();
 $('gear').onclick=()=>$('sheet').classList.add('on');
 $('close').onclick=()=>$('sheet').classList.remove('on');
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').classList.remove('on')});
-$('topic').addEventListener('change',()=>{const t=$('topic').value.trim().replace(/[^A-Za-z0-9_-]/g,'').slice(0,64);if(t.length>=8){topic=t;store.set('topic',topic);connect()}showTopic()});
-$('newTopic').onclick=()=>{topic=randTopic();store.set('topic',topic);showTopic();connect();flash('New channel: update your Shortcut')};
-async function copy(t,b){try{await navigator.clipboard.writeText(t);const o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1200)}catch(e){$(b===$('copyUrl')?'url':'topic').select();flash('Select and copy by hand')}}
-$('copyTopic').onclick=e=>copy(topic,e.currentTarget);$('copyUrl').onclick=e=>copy(cmdUrl('toggle'),e.currentTarget);
-$('test').onclick=()=>{fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'toggle'}).then(r=>flash(r.ok?'Test sent':'Test failed')).catch(()=>flash('Test failed'))};
+let confirmT=0;
+$('newPair').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to confirm';clearTimeout(confirmT);confirmT=setTimeout(()=>{delete b.dataset.sure;b.textContent='New channel and password'},4000);return}
+  delete b.dataset.sure;b.textContent='New channel and password';topic=randTopic();key=randKey(24);store.set('topic',topic);store.set('key',key);markUrl();showTopic();connect();flash('New pairing: set up your Shortcut again')};
+$('restore').onclick=()=>{const t=$('code').value;if(t.trim()===topic+'.'+key){flash('Already using this pairing');return}if(adopt(t)){markUrl();showTopic();connect();flash('Pairing restored')}else flash('That pairing code is not valid')};
+$('copyCode').onclick=e=>copy(topic+'.'+key,e.currentTarget);
+async function copy(t,b){try{await navigator.clipboard.writeText(t);const o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1200)}catch(e){$('url').select();flash('Select and copy by hand')}}
+$('copyUrl').onclick=e=>copy(cmdUrl('toggle'),e.currentTarget);
+$('test').onclick=()=>{fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'toggle.'+key}).then(r=>flash(r.ok?'Test sent':'Test failed')).catch(()=>flash('Test failed'))};
 
 // ---------- bottom bar auto-hide ----------
 let barT=0;

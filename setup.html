@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Remote Setup</title>
+<style>
+/* VOICE: calm instructions card, same dark console as the player
+   IDEA: a pairing slip handed from one device to the other
+   PICTURE: the Shortcut URL in a large copyable box
+   COLOUR and TYPE: black, graphite, amber accent; system font
+   LAYOUT: one column, steps under the URL */
+:root{--bg:#000;--bar:#16171a;--line:#2a2c31;--ink:#f2f2f2;--dim:#9a9ca3;--acc:#ffb020;--ok:#3ccf6e;--bad:#ff5a4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:max(24px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 40px max(18px,env(safe-area-inset-left))}
+main{max-width:640px;margin:0 auto}
+h1{font-size:34px;line-height:1.1;margin:8px 0 6px}
+p,li{color:#c9cbd1}
+.box{background:var(--bar);border:1px solid var(--line);border-radius:16px;padding:16px;margin:18px 0}
+.lab{font-weight:650;margin:0 0 8px;color:var(--ink)}
+textarea{width:100%;font:15px/1.4 ui-monospace,Menlo,monospace;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d0e10;color:var(--ink);resize:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:#26282d;color:var(--ink);font:600 16px/1 inherit;padding:0 16px;cursor:pointer}
+button.pri{background:var(--acc);color:#111;border:0}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+ol{padding-left:22px}li{margin:6px 0}
+.note{font-size:14px;color:var(--dim)}
+#msg{min-height:1.5em;font-size:15px}
+.bad{color:var(--bad)}.ok{color:var(--ok)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Set up the Pencil squeeze</h1>
+  <p id="intro">Copy this URL into your Shortcut once. It keeps working as long as the player keeps this pairing.</p>
+  <div id="ok">
+    <div class="box">
+      <p class="lab">Shortcut URL (play or pause)</p>
+      <textarea id="url" rows="3" readonly></textarea>
+      <div class="row"><button class="pri" id="copy">Copy URL</button><button id="test">Send test</button></div>
+      <p id="msg" class="note"></p>
+    </div>
+    <ol>
+      <li>Open <b>Shortcuts</b>, tap <b>+</b>, and add the action <b>Get Contents of URL</b>.</li>
+      <li>Paste the URL into it. Leave the method as GET.</li>
+      <li>Name it "Toggle video".</li>
+      <li>Go to Settings, Apple Pencil, Squeeze, choose <b>Shortcut</b>, and pick "Toggle video".</li>
+    </ol>
+    <div class="box">
+      <p class="lab">Pairing code</p>
+      <textarea id="code" rows="2" readonly></textarea>
+      <div class="row"><button id="copyCode">Copy code</button></div>
+      <p class="note">Keep it somewhere safe, for example in Notes. If the player ever loses its pairing, paste it under Remote, then Restore.</p>
+    </div>
+    <p class="note">Other commands: in the URL, replace <b>toggle</b> with play, pause, back5, fwd5, faster or slower.</p>
+  </div>
+  <p id="err" class="bad" hidden>This link has no valid pairing. Open Remote in the player and scan its QR code again.</p>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const m=/^(studyplay-[a-z0-9]{8,64})\.([a-z0-9]{16,64})$/.exec(decodeURIComponent(location.hash.slice(1)));
+if(!m){$('ok').hidden=true;$('intro').hidden=true;$('err').hidden=false}
+else{
+  const topic=m[1],key=m[2],url=c=>'https://ntfy.sh/'+topic+'/publish?message='+c+'.'+key;
+  $('url').value=url('toggle');$('code').value=topic+'.'+key;
+  const say=(t,c)=>{$('msg').textContent=t;$('msg').className='note '+(c||'')};
+  async function copy(t,el){try{await navigator.clipboard.writeText(t);say('Copied.','ok')}catch(e){el.focus();el.select();say('Select the text and copy it by hand.')}}
+  $('copy').onclick=()=>copy($('url').value,$('url'));
+  $('copyCode').onclick=()=>copy($('code').value,$('code'));
+  $('test').onclick=()=>{say('Sending…');fetch(url('toggle')).then(r=>say(r.ok?'Sent. The video on the other iPad should pause or play.':'Sending failed.',r.ok?'ok':'bad')).catch(()=>say('Sending failed. Check the internet connection.','bad'))};
+}
+}
+</script>
+</body>
+</html>
