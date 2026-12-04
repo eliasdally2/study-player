@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>Study Player</title>
+<style>
+/* VOICE: quiet, cinema-dark, nothing between you and the lecture
+   IDEA: a projector booth: black screen, one slim console underneath
+   PICTURE: the video itself fills the screen; floating round transport keys on tap
+   COLOUR and TYPE: black, graphite console, one warm amber accent; system UI font
+   LAYOUT: video fills all space, bottom bar with speed keys, settings sheet */
+:root{--bg:#000;--bar:#16171a;--line:#2a2c31;--ink:#f2f2f2;--dim:#9a9ca3;--acc:#ffb020;--ok:#3ccf6e;--bad:#ff5a4f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;background:#000}
+#stage{position:relative;flex:1;overflow:hidden;background:#000}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#empty{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:24px}
+#empty h1{margin:0;font-size:34px;line-height:1.1;font-weight:650}
+#empty p{margin:0;color:var(--dim);max-width:30em}
+.pick{justify-self:center;background:var(--acc);color:#111;border:0;border-radius:14px;font:600 18px/1 inherit;padding:16px 26px;min-height:52px;cursor:pointer}
+#float{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:clamp(24px,6vw,64px);opacity:0;pointer-events:none;transition:opacity .2s}
+#float.on{opacity:1;pointer-events:auto}
+.fb{width:84px;height:84px;border-radius:50%;border:0;background:rgba(20,20,22,.62);color:#fff;display:grid;place-items:center;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 24px rgba(0,0,0,.45)}
+.fb.big{width:112px;height:112px}
+.fb svg{width:44%;height:44%;fill:#fff}
+.fb small{position:absolute;font:700 13px/1 inherit;margin-top:46px}
+.fb:active{transform:scale(.94)}
+#flash{position:absolute;top:18px;left:50%;transform:translateX(-50%);background:rgba(20,20,22,.75);padding:8px 16px;border-radius:20px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none}
+#flash.on{opacity:1}
+#bar{display:flex;align-items:center;gap:10px;padding:10px max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:var(--bar);border-top:1px solid var(--line);flex-wrap:wrap}
+#bar button{min-height:46px;min-width:46px;border-radius:12px;border:1px solid var(--line);background:#222428;color:var(--ink);font:600 16px/1 inherit;padding:0 14px;cursor:pointer}
+#bar button:active{background:#33363c}
+#bar button:focus-visible,.fb:focus-visible,.pick:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.speed{display:flex;align-items:center;gap:6px}
+#rate{min-width:68px;text-align:center;font:700 20px/1 inherit;font-variant-numeric:tabular-nums;color:var(--acc);cursor:pointer}
+#seekwrap{flex:1 1 180px;display:flex;align-items:center;gap:10px;color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#seek{flex:1;accent-color:var(--acc);height:30px}
+#st{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--dim);white-space:nowrap}
+#dot{width:10px;height:10px;border-radius:50%;background:var(--dim)}
+#dot.ok{background:var(--ok)}#dot.bad{background:var(--bad)}#dot.wait{background:var(--acc)}
+#sheet{position:absolute;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+#sheet.on{display:flex}
+.card{background:var(--bar);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(620px,100%);max-height:100%;overflow:auto;-webkit-user-select:text;user-select:text}
+.card h2{margin:0 0 6px;font-size:22px}
+.card p,.card li{color:#c9cbd1;font-size:15px}
+.card ol{padding-left:20px;margin:8px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.row input{flex:1 1 220px;font:16px/1 ui-monospace,Menlo,monospace;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d0e10;color:var(--ink)}
+.card button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#26282d;color:var(--ink);font:600 15px/1 inherit;padding:0 14px;cursor:pointer}
+.card button.pri{background:var(--acc);color:#111;border:0}
+code{background:#0d0e10;border:1px solid var(--line);padding:2px 6px;border-radius:6px;font-size:14px;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--dim)}
+#lib{position:absolute;top:0;bottom:0;left:0;width:min(380px,88%);background:var(--bar);border-right:1px solid var(--line);transform:translateX(-102%);transition:transform .25s;z-index:4;display:flex;flex-direction:column}
+#lib.on{transform:none}
+#libhead{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid var(--line)}
+#libhead input{flex:1;font:16px/1 inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0d0e10;color:var(--ink)}
+#libhead button,#libfoot button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#26282d;color:var(--ink);font:600 15px/1 inherit;padding:0 12px;cursor:pointer}
+#libfoot{padding:10px 12px max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;color:var(--dim);font-size:13px}
+#list{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 0}
+#list details{border-bottom:1px solid var(--line)}
+#list summary{padding:12px 14px;font-weight:650;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:8px}
+#list summary::-webkit-details-marker{display:none}
+#list summary span{color:var(--dim);font-weight:400;font-size:14px}
+.it{display:flex;width:100%;text-align:left;gap:10px;align-items:center;background:none;border:0;color:var(--ink);font:15px/1.3 inherit;padding:11px 14px 11px 22px;min-height:46px;cursor:pointer}
+.it:active{background:#26282d}
+.it.cur{background:#2b2410;color:var(--acc)}
+.it b{flex:1;font-weight:400;overflow-wrap:anywhere}
+.it i{font-style:normal;color:var(--dim);font-size:13px;white-space:nowrap}
+.it i.done{color:var(--ok)}
+#list .none{padding:20px 14px;color:var(--dim)}
+.pick2{background:#26282d;color:var(--ink);border:1px solid var(--line)}
+@media(max-width:700px){#seekwrap{order:5;flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){#float,#flash,#lib{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <video id="v" playsinline webkit-playsinline preload="auto"></video>
+    <div id="empty">
+      <h1>Study Player</h1>
+      <p>Pick your main study folder (subfolders included) or a single video from Files. It plays here and never leaves this iPad. Your Pencil squeeze on the other iPad can pause and play it.</p>
+      <div class="row" style="justify-content:center"><button class="pick" id="pickDir1">Choose folder</button><button class="pick pick2" id="pick1">Choose one video</button></div>
+      <p class="note" id="lastname"></p>
+    </div>
+    <div id="float">
+      <button class="fb" id="fBack" aria-label="Back 5 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg><small>5</small></button>
+      <button class="fb big" id="fPlay" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="fIcon"><path d="M8 5v14l11-7z"/></svg></button>
+      <button class="fb" id="fFwd" aria-label="Forward 5 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V1l5 5-5 5V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/></svg><small>5</small></button>
+    </div>
+    <div id="flash"></div>
+    <div id="lib" aria-label="Video list">
+      <div id="libhead"><input id="q" type="search" placeholder="Search videos" aria-label="Search videos" autocomplete="off"><button id="libClose" aria-label="Close list">Close</button></div>
+      <div id="list"><div class="none">No folder chosen yet.</div></div>
+      <div id="libfoot"><button id="pickDir2">Choose folder</button><span id="libcount"></span></div>
+    </div>
+    <div id="sheet">
+      <div class="card">
+        <h2>Remote setup</h2>
+        <p>This page listens on a private channel. Anything sent to it controls the video.</p>
+        <div class="row"><input id="topic" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Channel"><button id="copyTopic">Copy</button></div>
+        <div class="row"><input id="url" readonly aria-label="Shortcut URL"><button id="copyUrl" class="pri">Copy URL</button></div>
+        <div class="row"><button id="newTopic">New random channel</button><button id="test">Send test "toggle"</button></div>
+        <p><b>Shortcut on the M4:</b></p>
+        <ol>
+          <li>Open Shortcuts, make a new shortcut, and add one action: <b>Get Contents of URL</b>.</li>
+          <li>Paste the URL above into it. Leave the method as GET. Nothing else is needed.</li>
+          <li>Name it "Toggle video". Then go to Settings, Apple Pencil, Squeeze, choose <b>Shortcut</b> and pick it.</li>
+        </ol>
+        <p class="note">Other commands: change <code>message=toggle</code> to <code>play</code> <code>pause</code> <code>back5</code> <code>fwd5</code> <code>faster</code> <code>slower</code>. Keep this page in front and the iPad unlocked; it keeps the screen awake while playing and reconnects when you return.</p>
+        <div class="row"><button id="close" class="pri">Done</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="bar">
+    <button id="libBtn">Videos</button>
+    <div class="speed">
+      <button id="slow" aria-label="Slower">−0.1</button>
+      <div id="rate" title="Tap to reset to 1.0">1.0×</div>
+      <button id="fast" aria-label="Faster">+0.1</button>
+    </div>
+    <div id="seekwrap"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="dur">0:00</span></div>
+    <button id="fs" aria-label="Full screen">Full screen</button>
+    <div id="st"><span id="dot"></span><span id="stt">Remote off</span></div>
+    <button id="gear" aria-label="Remote setup">Remote</button>
+  </div>
+</div>
+<input type="file" id="file" accept="video/*,.mp4,.m4v,.mov,.webm,.mkv" hidden>
+<input type="file" id="dir" webkitdirectory multiple hidden>
+<script>
+{
+const $=id=>document.getElementById(id);
+const v=$('v'),app=$('app'),fl=$('float');
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,x){try{localStorage.setItem(k,x)}catch(e){}}};
+const ICON_PLAY='<path d="M8 5v14l11-7z"/>',ICON_PAUSE='<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+let url=null,hideT=0,flashT=0,es=null,retryT=0,lock=null;
+
+// ---------- files and library ----------
+const VID=/\.(mp4|m4v|mov|webm|mkv|avi|3gp)$/i;
+let lib=[],curKey='';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const natural=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
+function pick(){$('file').value='';$('file').click()}
+function pickDir(){$('dir').value='';$('dir').click()}
+$('pick1').onclick=pick;$('pickDir1').onclick=pickDir;$('pickDir2').onclick=pickDir;
+$('file').onchange=()=>{const f=$('file').files[0];if(f)load(f,f.name)};
+$('dir').onchange=()=>{
+  const fs=[...$('dir').files].filter(f=>VID.test(f.name)||/^video\//.test(f.type));
+  if(!fs.length){flash('No videos found in that folder');return}
+  lib=fs.map(f=>{const path=f.webkitRelativePath||f.name,parts=path.split('/');parts.shift();const name=parts.pop()||f.name;return{f,key:path,name,folder:parts.join(' / ')||'(main folder)'}});
+  lib.sort((a,b)=>natural(a.folder,b.folder)||natural(a.name,b.name));
+  store.set('libroot',(lib[0].key.split('/')[0])||'');
+  renderLib();openLib();
+};
+function load(f,key){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);curKey=key;v.src=url;v.playbackRate=rate;$('empty').style.display='none';store.set('last',key);v.play().catch(()=>{});flash(f.name);renderLib()}
+function posOf(k){const x=parseFloat(store.get('pos:'+k));return isNaN(x)?0:x}
+function renderLib(){
+  const q=$('q').value.trim().toLowerCase(),groups=new Map();
+  for(const [i,it] of lib.entries()){if(q&&!(it.name+' '+it.folder).toLowerCase().includes(q))continue;if(!groups.has(it.folder))groups.set(it.folder,[]);groups.get(it.folder).push(i)}
+  $('libcount').textContent=lib.length?lib.length+' videos':'';
+  if(!lib.length){$('list').innerHTML='<div class="none">No folder chosen yet.</div>';return}
+  if(!groups.size){$('list').innerHTML='<div class="none">Nothing matches.</div>';return}
+  const one=groups.size<=8;
+  $('list').innerHTML=[...groups].map(([folder,ids])=>{
+    const open=one||q||ids.some(i=>lib[i].key===curKey);
+    return '<details'+(open?' open':'')+'><summary>'+esc(folder)+'<span>'+ids.length+'</span></summary>'+ids.map(i=>{const it=lib[i],p=posOf(it.key);const tag=p<0?'<i class="done">done</i>':p>0?'<i>'+fmt(p)+'</i>':'';return '<button class="it'+(it.key===curKey?' cur':'')+'" data-i="'+i+'"><b>'+esc(it.name)+'</b>'+tag+'</button>'}).join('')+'</details>'}).join('');
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;const it=lib[+b.dataset.i];load(it.f,it.key);closeLib()});
+$('q').addEventListener('input',renderLib);
+function openLib(){renderLib();$('lib').classList.add('on')}function closeLib(){$('lib').classList.remove('on')}
+$('libBtn').onclick=()=>{if(!lib.length&&!v.src){pickDir();return}$('lib').classList.contains('on')?closeLib():openLib()};$('libClose').onclick=closeLib;
+const last=store.get('last');if(last)$('lastname').textContent='Last time: '+last;
+// remember where you stopped in each video
+let saveT=0;
+v.addEventListener('loadedmetadata',()=>{const p=posOf(curKey);if(p>5&&v.duration&&p<v.duration-5){v.currentTime=p;flash('Resumed at '+fmt(p))}});
+v.addEventListener('timeupdate',()=>{if(!curKey||Date.now()-saveT<3000)return;saveT=Date.now();store.set('pos:'+curKey,v.currentTime)});
+v.addEventListener('pause',()=>{if(curKey&&v.currentTime)store.set('pos:'+curKey,v.currentTime)});
+v.addEventListener('ended',()=>{if(curKey){store.set('pos:'+curKey,-1);renderLib()}});
+
+// ---------- playback ----------
+let rate=parseFloat(store.get('rate'))||1;
+function setRate(r){rate=Math.min(4,Math.max(0.1,Math.round(r*10)/10));v.playbackRate=rate;v.defaultPlaybackRate=rate;$('rate').textContent=rate.toFixed(1)+'×';store.set('rate',rate)}
+setRate(rate);
+v.addEventListener('loadedmetadata',()=>{v.playbackRate=rate});
+$('slow').onclick=()=>setRate(rate-0.1);$('fast').onclick=()=>setRate(rate+0.1);$('rate').onclick=()=>setRate(1);
+function toggle(){if(!v.src)return;v.paused?play():v.pause()}
+function play(){if(v.src)v.play().catch(()=>flash('Tap play once to allow playback'))}
+function skip(s){if(!v.src)return;v.currentTime=Math.max(0,Math.min((v.duration||0),v.currentTime+s));flash((s<0?'−':'+')+Math.abs(s)+' s')}
+function icon(){$('fIcon').innerHTML=v.paused?ICON_PLAY:ICON_PAUSE}
+v.addEventListener('play',()=>{icon();wake(true)});v.addEventListener('pause',()=>{icon();wake(false)});
+
+// ---------- floating buttons ----------
+function showFloat(){if(!v.src)return;fl.classList.add('on');clearTimeout(hideT);hideT=setTimeout(()=>fl.classList.remove('on'),3000)}
+fl.addEventListener('click',e=>{if(e.target===fl){clearTimeout(hideT);fl.classList.remove('on')}});
+v.addEventListener('click',showFloat);
+$('fPlay').onclick=()=>{toggle();showFloat()};$('fBack').onclick=()=>{skip(-5);showFloat()};$('fFwd').onclick=()=>{skip(5);showFloat()};
+function flash(t){const f=$('flash');f.textContent=t;f.classList.add('on');clearTimeout(flashT);flashT=setTimeout(()=>f.classList.remove('on'),1200)}
+
+// ---------- seek bar ----------
+const fmt=s=>{s=Math.floor(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
+let dragging=false;
+v.addEventListener('timeupdate',()=>{$('cur').textContent=fmt(v.currentTime);if(!dragging&&v.duration)$('seek').value=v.currentTime/v.duration*1000});
+v.addEventListener('durationchange',()=>{$('dur').textContent=fmt(v.duration)});
+$('seek').addEventListener('input',()=>{dragging=true;if(v.duration){v.currentTime=$('seek').value/1000*v.duration}});
+$('seek').addEventListener('change',()=>{dragging=false});
+
+// ---------- full screen (whole player, so the bar and buttons stay) ----------
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+$('fs').onclick=()=>{try{if(fsEl()){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const r=app.requestFullscreen||app.webkitRequestFullscreen;if(r){const p=r.call(app);if(p&&p.catch)p.catch(()=>flash('Full screen not allowed here'))}else flash('Full screen not supported here')}}catch(e){flash('Full screen not allowed here')}};
+const fsUpd=()=>{$('fs').textContent=fsEl()?'Exit full screen':'Full screen'};
+document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
+
+// ---------- keep screen awake while playing ----------
+async function wake(on){try{if(on&&!lock&&navigator.wakeLock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}else if(!on&&lock){await lock.release();lock=null}}catch(e){}}
+
+// ---------- remote (ntfy) ----------
+function randTopic(){const a='abcdefghijkmnpqrstuvwxyz23456789',b=new Uint8Array(20);crypto.getRandomValues(b);return 'studyplay-'+[...b].map(x=>a[x%a.length]).join('')}
+let topic=store.get('topic');if(!topic){topic=randTopic();store.set('topic',topic)}
+const cmdUrl=c=>'https://ntfy.sh/'+topic+'/publish?message='+c;
+function showTopic(){$('topic').value=topic;$('url').value=cmdUrl('toggle')}
+showTopic();
+function status(c,t){$('dot').className=c;$('stt').textContent=t}
+function connect(){
+  clearTimeout(retryT);if(es){es.close();es=null}
+  if(!window.EventSource){status('bad','No remote support');return}
+  status('wait','Connecting…');
+  try{es=new EventSource('https://ntfy.sh/'+encodeURIComponent(topic)+'/sse')}catch(e){status('bad','Remote blocked');retryT=setTimeout(connect,5000);return}
+  es.addEventListener('open',()=>status('ok','Remote ready'));
+  es.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.event&&m.event!=='message')return;status('ok','Remote ready');cmd(String(m.message||'').trim().toLowerCase())};
+  es.onerror=()=>{if(es&&es.readyState===2){status('bad','Offline, retrying');retryT=setTimeout(connect,3000)}else status('wait','Reconnecting…')};
+}
+function cmd(c){
+  if(c==='toggle'||c==='playpause')toggle();
+  else if(c==='play')play();
+  else if(c==='pause')v.pause();
+  else if(c==='back5'||c==='rewind')skip(-5);
+  else if(c==='fwd5'||c==='forward')skip(5);
+  else if(c==='faster')setRate(rate+0.1);
+  else if(c==='slower')setRate(rate-0.1);
+  else return;
+  flash('Remote: '+c);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){connect();if(!v.paused)wake(true)}});
+window.addEventListener('pageshow',e=>{if(e.persisted)connect()});
+window.addEventListener('online',connect);
+setInterval(()=>{if(!es||es.readyState===2)connect()},15000);
+connect();
+
+// ---------- settings sheet ----------
+$('gear').onclick=()=>$('sheet').classList.add('on');
+$('close').onclick=()=>$('sheet').classList.remove('on');
+$('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').classList.remove('on')});
+$('topic').addEventListener('change',()=>{const t=$('topic').value.trim().replace(/[^A-Za-z0-9_-]/g,'').slice(0,64);if(t.length>=8){topic=t;store.set('topic',topic);connect()}showTopic()});
+$('newTopic').onclick=()=>{topic=randTopic();store.set('topic',topic);showTopic();connect();flash('New channel: update your Shortcut')};
+async function copy(t,b){try{await navigator.clipboard.writeText(t);const o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1200)}catch(e){$(b===$('copyUrl')?'url':'topic').select();flash('Select and copy by hand')}}
+$('copyTopic').onclick=e=>copy(topic,e.currentTarget);$('copyUrl').onclick=e=>copy(cmdUrl('toggle'),e.currentTarget);
+$('test').onclick=()=>{fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'toggle'}).then(r=>flash(r.ok?'Test sent':'Test failed')).catch(()=>flash('Test failed'))};
+
+// ---------- keyboard ----------
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();toggle()}else if(e.key==='ArrowLeft')skip(-5);else if(e.key==='ArrowRight')skip(5)});
+}
+</script>
+</body>
+</html>
