@@ -17,7 +17,7 @@
    PICTURE: the video itself fills the screen; Apple-style transport floats on top when tapped
    COLOUR and TYPE: black, white controls on glass, one warm amber accent; system UI font
    LAYOUT: top bar (videos, title, remote), centre transport, bottom seek + speed + picture size */
-:root{--ff:"Helvetica Neue",Helvetica,Arial,-apple-system,sans-serif;--bg:#000;--bar:#0b1118;--line:#1c2b3d;--ink:#f5f5f7;--dim:#a1a1a8;--acc:#003b73;--accL:#7fb3e6;--accH:#0b4f91;--ok:#3ccf6e;--bad:#ff5a4f;--glass:rgba(0,40,82,.5)}
+:root{--ff:"Helvetica Neue",Helvetica,Arial,-apple-system,sans-serif;--bg:#000;--bar:#0b1118;--line:#1c2b3d;--bar2:#0f1824;--btn:#13233a;--sh:#0d2440;--ink:#f5f5f7;--dim:#a1a1a8;--acc:#003b73;--accL:#7fb3e6;--accH:#0b4f91;--ok:#3ccf6e;--bad:#ff5a4f;--glass:rgba(0,40,82,.5)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #app{position:fixed;inset:0;background:#000;overflow:hidden}
@@ -31,7 +31,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 #empty h1{margin:0;font-size:38px;line-height:1.1;font-weight:700}
 #empty p{margin:0 auto;color:var(--dim);max-width:30em;font-size:17px}
 .pick{background:var(--acc);color:#fff;border:0;border-radius:14px;font:600 18px/1 var(--ff);padding:16px 26px;min-height:54px;cursor:pointer}
-.pick2{background:#13233a;color:var(--ink);border:1px solid var(--line)}
+.pick2{background:var(--btn);color:var(--ink);border:1px solid var(--line)}
 
 /* ---- overlay controls ---- */
 #ui{position:absolute;inset:0;pointer-events:none;z-index:3;transition:opacity .25s}
@@ -93,8 +93,8 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 #vol svg{width:22px;height:22px;fill:#fff}
 #fitPanel{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 108px);z-index:5;display:none;gap:10px;padding:12px;border-radius:20px;background:rgba(6,18,34,.94);border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.6);flex-wrap:wrap;max-width:calc(100% - 36px);justify-content:center}
 #fitPanel.on{display:flex}
-#fitPanel button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;border-radius:14px;border:1.5px solid transparent;background:#0f1d30;color:#fff;font:600 15px/1.2 var(--ff);cursor:pointer;width:128px}
-#fitPanel button.on{border-color:var(--accL);background:#06305a}
+#fitPanel button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;border-radius:14px;border:1.5px solid transparent;background:var(--btn);color:#fff;font:600 15px/1.2 var(--ff);cursor:pointer;width:128px}
+#fitPanel button.on{border-color:var(--accL);background:var(--acc)}
 #fitPanel button small{font-weight:400;font-size:12px;color:#b9cde3;text-align:center}
 #fitPanel svg{width:104px;height:72px;display:block}
 
@@ -102,12 +102,30 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 #standby.on{display:grid}
 #standby h2{margin:0 0 8px;font-size:28px}
 #standby p{margin:0 auto 18px;max-width:28em;color:#c9d6e4}
-.cont{justify-self:center;display:grid;gap:4px;text-align:left;min-width:min(420px,90vw);max-width:90vw;padding:16px 20px;border-radius:16px;border:1.5px solid var(--accL);background:#06223f;color:#fff;cursor:pointer;font:16px/1.3 var(--ff)}
+.cont{justify-self:center;display:grid;gap:4px;text-align:left;min-width:min(420px,90vw);max-width:90vw;padding:16px 20px;border-radius:16px;border:1.5px solid var(--accL);background:var(--sh);color:#fff;cursor:pointer;font:16px/1.3 var(--ff)}
 .cont[hidden]{display:none}
 .cont span{font-size:13px;color:var(--accL);font-weight:600}
 .cont b{font-size:19px;overflow-wrap:anywhere}
 .cont small{color:#b9cde3;font-size:14px}
 .chk{color:var(--accL)}
+/* ---- settings ---- */
+#setsheet{position:absolute;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:6}
+#setsheet.on{display:flex}
+#setsheet .card{width:min(680px,100%)}
+.sg{border-top:1px solid var(--line);padding-top:10px;margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px 16px}
+.sg h3{grid-column:1/-1;margin:0;font-size:17px;color:var(--accL)}
+.sg label{display:grid;gap:6px;font-size:15px;color:#d5deea}
+.sg label.wide,.sg div.wide{grid-column:1/-1}
+.lbl{display:block;font-size:15px;color:#d5deea;margin-bottom:8px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.opt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border-radius:12px;border:1.5px solid var(--line);background:var(--btn);color:#fff;font:600 14px/1.2 var(--ff);cursor:pointer;text-align:center}
+.opt.on{border-color:var(--accL);box-shadow:0 0 0 2px var(--accL) inset}
+.opt svg{width:100%;height:auto;max-width:104px;display:block}
+.opt small{font-weight:400;font-size:12px;color:#b9cde3}
+.sg select,.sg input[type=text],.sg input:not([type]),.sg input[inputmode]{font:16px/1.2 var(--ff);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0d0e10;color:var(--ink);min-height:44px}
+.sg label.chkrow{display:flex;align-items:center;gap:10px;grid-column:1/-1}
+.sg input[type=checkbox]{width:22px;height:22px;accent-color:var(--accL)}
+#setBtn{margin-left:auto}
 /* ---- remote sheet ---- */
 #sheet{position:absolute;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:6}
 #sheet.on{display:flex}
@@ -116,7 +134,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 .card p,.card li{color:#c9cbd1;font-size:15px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;justify-content:inherit}
 .row input{flex:1 1 220px;font:16px/1 ui-monospace,Menlo,monospace;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d0e10;color:var(--ink)}
-.card button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#13233a;color:var(--ink);font:600 15px/1 var(--ff);padding:0 14px;cursor:pointer}
+.card button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--btn);color:var(--ink);font:600 15px/1 var(--ff);padding:0 14px;cursor:pointer}
 .card button.pri{background:var(--accH);color:#fff;border:0}
 .note{font-size:13px;color:var(--dim)}
 .pair{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0}
@@ -128,15 +146,15 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 #lib{position:absolute;top:0;bottom:0;left:0;display:flex;transform:translateX(-102%);transition:transform .25s;z-index:5;max-width:100%}
 #lib.on{transform:none}
 .pane{width:min(320px,88vw);background:var(--bar);border-right:1px solid var(--line);display:flex;flex-direction:column;box-shadow:8px 0 30px rgba(0,0,0,.35);padding-top:env(safe-area-inset-top)}
-#pv{width:min(430px,88vw);display:none;background:#0f1824}
+#pv{width:min(430px,88vw);display:none;background:var(--bar2)}
 #lib.two #pv{display:flex}
 .ph{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid var(--line);min-height:70px}
 .ph b{flex:1;font-size:20px;overflow-wrap:anywhere}
 .ph input{flex:1;font:17px/1 var(--ff);padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0d0e10;color:var(--ink)}
-.ph button,#libfoot button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#13233a;color:var(--ink);font:600 16px/1 var(--ff);padding:0 12px;cursor:pointer}
+.ph button,#libfoot button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--btn);color:var(--ink);font:600 16px/1 var(--ff);padding:0 12px;cursor:pointer}
 #libfoot{padding:10px 12px max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;color:var(--dim);font-size:14px}
 .pl{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 0 8px}
-.it{display:flex;width:100%;text-align:left;gap:10px;align-items:center;background:none;border:0;border-bottom:1px solid #18263a;color:var(--ink);font:18px/1.3 var(--ff);padding:14px 16px;min-height:56px;cursor:pointer}
+.it{display:flex;width:100%;text-align:left;gap:10px;align-items:center;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:18px/1.3 var(--ff);padding:14px 16px;min-height:56px;cursor:pointer}
 .it:active{background:#2a2c31}
 .it.sel{background:var(--acc)}
 .it.cur{color:var(--accL)}
@@ -146,7 +164,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 .it.fold{font-size:19px}
 .it.fold b{font-weight:650}
 .it.fold::after{content:"›";color:var(--dim);font-size:26px;line-height:1}
-.sh{position:sticky;top:0;z-index:1;padding:10px 16px;background:#0d2440;color:#e3e3e6;font:650 16px/1.3 var(--ff);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+.sh{position:sticky;top:0;z-index:1;padding:10px 16px;background:var(--sh);color:#e3e3e6;font:650 16px/1.3 var(--ff);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
 .sh svg{width:18px;height:18px;fill:var(--accL);flex:none}
 .pl .none{padding:20px 16px;color:var(--dim);font-size:17px}
 @media(max-width:760px){#pv{position:absolute;left:0;top:0;bottom:0}}
@@ -200,11 +218,41 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
       <div class="pane" id="pf">
         <div class="ph"><input id="q" type="search" placeholder="Search all videos" aria-label="Search all videos" autocomplete="off"><button id="libClose" aria-label="Close">Close</button></div>
         <div id="flist" class="pl"><div class="none">No folder chosen yet.</div></div>
-        <div id="libfoot"><button id="pickDir2">Choose folder</button><span id="libcount"></span></div>
+        <div id="libfoot"><button id="pickDir2">Choose folder</button><button id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="vertical-align:-3px;margin-right:6px"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.3 2.9a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.3-2.9a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z"/></svg>Settings</button><span id="libcount"></span></div>
       </div>
       <div class="pane" id="pv">
         <div class="ph"><b id="vt"></b><button id="pvBack" aria-label="Back to folders">Back</button></div>
         <div id="vlist" class="pl"></div>
+      </div>
+    </div>
+    <div id="setsheet" class="sheetwrap" role="dialog" aria-label="Settings">
+      <div class="card">
+        <h2>Settings</h2>
+        <p class="note">Saved with your pairing on this device, and included in your pairing code and player link, so they come back after a reload or restart.</p>
+        <div class="sg"><h3>Speed</h3>
+          <label>Speed when a video starts<select id="s_startSpeed"><option value="last">Last used</option><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option><option>2.25</option><option>2.5</option></select></label>
+          <label>− / + step<select id="s_step"><option>0.05</option><option>0.1</option><option>0.25</option><option>0.5</option></select></label>
+          <label class="wide">Presets (tap the speed number)<input id="s_presets" inputmode="decimal" autocomplete="off"></label>
+        </div>
+        <div class="sg"><h3>Skipping and gestures</h3>
+          <label>Skip by (buttons, double-tap, remote)<select id="s_skip"><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="15">15 s</option><option value="30">30 s</option></select></label>
+          <label>Skip and scrub label shows for<select id="s_label"><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option></select></label>
+          <label>Full-width swipe scrubs<select id="s_scrub"><option value="60">1 min</option><option value="120">2 min</option><option value="300">5 min</option><option value="600">10 min</option></select></label>
+          <label>Double-tap the middle<select id="s_dblMid"><option value="fit">Fit / Fill</option><option value="play">Play / Pause</option></select></label>
+        </div>
+        <div class="sg"><h3>Volume</h3>
+          <label>Volume swipe sensitivity<select id="s_volSens"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label>
+          <label>Volume when the player opens<select id="s_startVol"><option value="last">Last used</option><option value="100">100%</option><option value="75">75%</option><option value="50">50%</option><option value="25">25%</option></select></label>
+        </div>
+        <div class="sg"><h3>Picture and controls</h3>
+          <div class="wide"><span class="lbl">Picture size when the player opens</span><div class="opts" id="fitOpts"></div></div>
+          <label>Hide controls after<select id="s_hide"><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="8">8 s</option></select></label>
+          
+          <div class="wide"><span class="lbl">Colour theme</span><div class="opts" id="themeOpts"></div></div>
+          <label class="chkrow"><input type="checkbox" id="s_bgPause"> Pause when the player goes to the background</label>
+          <label class="chkrow"><input type="checkbox" id="s_resume"> Resume each video where I stopped</label>
+        </div>
+        <div class="row"><button id="setReset">Reset to defaults</button><button id="setDone" class="pri">Done</button></div>
       </div>
     </div>
     <div id="sheet">
@@ -219,7 +267,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
           </div>
         </div>
         <div class="row"><input id="url" readonly aria-label="Shortcut URL"><button id="copyUrl" class="pri">Copy URL</button></div>
-        <p><b>Pairing code</b> (channel and password). It stays the same on this playback device. If Safari ever forgets it, paste it here and tap Restore, and your Shortcut keeps working.</p>
+        <p><b>Pairing code</b> (channel, password and your settings). It stays the same on this playback device. If Safari ever forgets it, paste it here and tap Restore, and your Shortcut keeps working.</p>
         <div class="row"><input id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Pairing code"><button id="copyCode">Copy</button><button id="restore">Restore</button></div>
         <p class="note">Best: tap Share, then <b>Add to Home Screen</b>, and open the player from that icon. The icon carries this pairing, so it never changes.</p>
         <div class="row"><button id="test">Send test</button><button id="newPair">New channel and password</button></div>
@@ -240,6 +288,30 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 const $=id=>document.getElementById(id);
 const v=$('v'),app=$('app');
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,x){try{localStorage.setItem(k,x)}catch(e){}}};
+// ---------- personal settings, saved with the pairing ----------
+const DEF={startSpeed:'last',step:0.1,presets:'1, 1.25, 1.5, 2, 2.25, 2.5',skip:5,label:3,scrub:120,volSens:'normal',startVol:'last',startFit:'last',hide:3,dblMid:'fit',theme:'blue',bgPause:true,resume:true};
+// themes follow dark-UI practice: blue-tinted dark surfaces (not pure black), one deep fill colour and one light, desaturated accent for text and the seek bar
+const THEMES={
+ blue:['Navy (default)','#003b73','#7fb3e6','#0b4f91','rgba(0,40,82,.5)','#0b1118','#1c2b3d','#0f1824','#13233a','#0d2440'],
+ sky:['Sky','#124a8c','#8cc4ff','#1a5fb0','rgba(18,60,110,.5)','#0c1320','#1f2f47','#111a2a','#162640','#12294a'],
+ teal:['Midnight teal','#0f4c5c','#7fd4d0','#13697d','rgba(10,62,74,.5)','#0b1416','#1c3036','#0f1b1e','#13292e','#0e2e35'],
+ forest:['Forest','#1f4d3a','#9ed6b4','#2a6a50','rgba(24,64,48,.5)','#0c1512','#1d3029','#101c18','#152a22','#143326'],
+ plum:['Plum','#3b2a5c','#c3a6f0','#523a80','rgba(52,36,82,.5)','#110f18','#2a2338','#16131f','#211b30','#2a1f42'],
+ rose:['Rose','#5c1f33','#f2a7b9','#7d2a45','rgba(82,26,44,.5)','#160d11','#352029','#1c1217','#2a1820','#3a1626'],
+ graphite:['Graphite','#2f3238','#d0d4da','#43474f','rgba(48,50,56,.55)','#121212','#2a2a2a','#181818','#222326','#26282c']};
+const PAIR=/^(studyplay-[a-z0-9]{8,64})\.([a-z0-9]{16,64})(?:~([A-Za-z0-9_-]+))?$/;
+const enc=o=>{try{return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch(e){return ''}};
+const dec=t=>{try{return JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}};
+function clean(o){const r={};if(!o||typeof o!=='object')return r;for(const k in DEF)if(k in o&&typeof o[k]===typeof DEF[k])r[k]=o[k];return r}
+const hashM=PAIR.exec(decodeURIComponent(location.hash.slice(1)));
+let S={...DEF},settingsFrom='';
+function loadSettings(tp,fallback){const local=dec(store.get('settings:'+tp)||'');
+  if(local){S={...DEF,...clean(local)};settingsFrom='saved'}else if(fallback){S={...DEF,...clean(fallback)};settingsFrom='link';store.set('settings:'+tp,enc(diffS()))}else{S={...DEF};settingsFrom=''}}
+function diffS(){const d={};for(const k in DEF)if(S[k]!==DEF[k])d[k]=S[k];return d}
+loadSettings(hashM?hashM[1]:(store.get('topic')||''),hashM&&hashM[3]?dec(hashM[3]):null);
+function applyTheme(){const t=THEMES[S.theme]||THEMES.blue,r=document.documentElement.style;['--acc','--accL','--accH','--glass','--bar','--line','--bar2','--btn','--sh'].forEach((k,i)=>r.setProperty(k,t[i+1]))}
+applyTheme();
+const presetList=()=>{const a=String(S.presets).split(/[ ,;]+/).map(Number).filter(x=>x>=0.1&&x<=4);return a.length?[...new Set(a)].sort((x,y)=>x-y):[1]};
 const ICON_PLAY='<path d="M8 5v14l11-7z"/>',ICON_PAUSE='<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
 const FOLDER='<svg viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
 let url=null,flashT=0,es=null,retryT=0,lock=null;
@@ -312,26 +384,28 @@ if(last){const parts=last.split('/'),name=parts.pop().replace(/\.[^.]+$/,''),p=p
   $('cont').onclick=()=>{if(last.includes('/')){resumeWanted=true;pickDir()}else pick()}}
 // remember where you stopped in each video
 let saveT=0;
-v.addEventListener('loadedmetadata',()=>{v.playbackRate=rate;const p=posOf(curKey);if(p>5&&v.duration&&p<v.duration-5){v.currentTime=p;flash('Resumed at '+fmt(p))}});
+v.addEventListener('loadedmetadata',()=>{v.playbackRate=rate;const p=S.resume?posOf(curKey):0;if(p>5&&v.duration&&p<v.duration-5){v.currentTime=p;flash('Resumed at '+fmt(p))}});
 v.addEventListener('timeupdate',()=>{if(!curKey||Date.now()-saveT<3000)return;saveT=Date.now();store.set('pos:'+curKey,v.currentTime)});
 v.addEventListener('pause',()=>{if(curKey&&v.currentTime)store.set('pos:'+curKey,v.currentTime)});
 v.addEventListener('ended',()=>{if(curKey){store.set('pos:'+curKey,-1);renderLib()}showUI()});
 
 // ---------- playback ----------
-let rate=parseFloat(store.get('rate'))||1;
+let rate=S.startSpeed==='last'?(parseFloat(store.get('rate'))||1):(parseFloat(S.startSpeed)||1);
 const rfmt=r=>(Math.round(r*100)%10?r.toFixed(2):r.toFixed(1))+'×';
-const PRESETS=[1,1.25,1.5,2,2.25,2.5];
-function setRate(r){rate=Math.min(4,Math.max(0.1,Math.round(r*100)/100));v.playbackRate=rate;v.defaultPlaybackRate=rate;$('rate').textContent=rfmt(rate);store.set('rate',rate);$('presets').innerHTML=PRESETS.map(p=>'<button data-r="'+p+'"'+(Math.abs(p-rate)<0.001?' class="on"':'')+'>'+rfmt(p)+'</button>').join('')}
+
+function setRate(r){rate=Math.min(4,Math.max(0.1,Math.round(r*100)/100));v.playbackRate=rate;v.defaultPlaybackRate=rate;$('rate').textContent=rfmt(rate);store.set('rate',rate);$('presets').innerHTML=presetList().map(p=>'<button data-r="'+p+'"'+(Math.abs(p-rate)<0.001?' class="on"':'')+'>'+rfmt(p)+'</button>').join('')}
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setRate(+b.dataset.r);togglePresets(false)});
 function togglePresets(on){$('presets').classList.toggle('on',on);$('rate').classList.toggle('open',on)}
 setRate(rate);
-$('slow').onclick=()=>setRate(rate-0.1);$('fast').onclick=()=>setRate(rate+0.1);$('rate').onclick=()=>togglePresets(!$('presets').classList.contains('on'));
+$('slow').onclick=()=>setRate(rate-S.step);$('fast').onclick=()=>setRate(rate+S.step);$('rate').onclick=()=>togglePresets(!$('presets').classList.contains('on'));
 function toggle(){if(!v.src)return;v.paused?play():v.pause()}
 function play(){if(v.src)v.play().catch(()=>flash('Tap play once to allow playback'))}
 function skip(s,quiet){if(!v.src)return;v.currentTime=Math.max(0,Math.min((v.duration||0),v.currentTime+s));if(!quiet)flash((s<0?'−':'+')+Math.abs(s)+' s')}
 function icon(){$('fIcon').innerHTML=v.paused?ICON_PLAY:ICON_PAUSE}
 v.addEventListener('play',()=>{icon();wake(true)});v.addEventListener('pause',()=>{icon();wake(false);showUI()});
-$('fPlay').onclick=toggle;$('fBack').onclick=()=>skip(-5);$('fFwd').onclick=()=>skip(5);
+$('fPlay').onclick=toggle;$('fBack').onclick=()=>skip(-S.skip);$('fFwd').onclick=()=>skip(S.skip);
+function skipLabels(){document.querySelectorAll('#fBack b,#fFwd b').forEach(b=>b.textContent=S.skip);$('fBack').setAttribute('aria-label','Back '+S.skip+' seconds');$('fFwd').setAttribute('aria-label','Forward '+S.skip+' seconds')}
+skipLabels();
 
 // ---------- seek bar ----------
 let dragging=false;
@@ -343,7 +417,7 @@ $('seek').addEventListener('change',()=>{dragging=false;showUI()});
 // ---------- picture size: Fit, Fill (crops edges), Stretch, Zoom ----------
 const FITS=[['fit','Fit'],['fill','Fill'],['stretch','Stretch'],['zoom','Zoom']];
 function setFit(m,quiet){const f=FITS.find(x=>x[0]===m)||FITS[0];app.dataset.fit=f[0];$('fitName').textContent=f[1];store.set('fit',f[0]);if(!quiet)flash(f[1]==='Fill'?'Fill screen (edges cropped)':f[1]==='Zoom'?'Zoom in':f[1]==='Stretch'?'Stretch to screen':'Fit whole picture')}
-setFit(store.get('fit')||'fit',true);
+setFit(S.startFit==='last'?(store.get('fit')||'fit'):S.startFit,true);
 const FITDESC={fit:'Whole picture, black bars',fill:'Fills screen, edges cropped',stretch:'Fills screen, picture stretched',zoom:'Closer, more cropped'};
 const PICT='<rect width="160" height="90" fill="#3d7fc4"/><rect y="55" width="160" height="35" fill="#2d6a3a"/><circle cx="118" cy="28" r="14" fill="#ffd34d"/><path d="M0 70 L45 28 L80 62 L105 42 L160 80 V90 H0z" fill="#1f4d2b"/><rect x="2" y="2" width="156" height="86" fill="none" stroke="#fff" stroke-width="3"/>';
 function fitSvg(m){const W=100,H=70;let inner;
@@ -363,13 +437,13 @@ $('fitBtn').onclick=()=>{if(lpFired){lpFired=false;return}if($('fitPanel').class
 
 // ---------- touch: tap shows/hides controls, double-tap sides skip, pinch fills/fits ----------
 const tz=$('touch');let tapT=0,lastTap=0,lastX=0,pinch=null,rippleT=0,swipe=null,noClickUntil=0,skipSum=0,skipSide=0;
-const HOLD=3000;
-function ripple(side,secs){const el=$(side<0?'rl':'rr');$(side<0?'rr':'rl').classList.remove('on');$(side<0?'rlt':'rrt').textContent=secs+' s';el.classList.add('on');clearTimeout(rippleT);rippleT=setTimeout(()=>{$('rl').classList.remove('on');$('rr').classList.remove('on');skipSum=0},HOLD)}
+const hold=()=>S.label*1000;
+function ripple(side,secs){const el=$(side<0?'rl':'rr');$(side<0?'rr':'rl').classList.remove('on');$(side<0?'rlt':'rrt').textContent=secs+' s';el.classList.add('on');clearTimeout(rippleT);rippleT=setTimeout(()=>{$('rl').classList.remove('on');$('rr').classList.remove('on');skipSum=0},hold())}
 function zone(x){const w=tz.clientWidth;return x<w*0.35?-1:x>w*0.65?1:0}
-let hudT=0;function hud(t,sub){$('hudt').textContent=t;$('huds').textContent=sub||'';$('hud').classList.add('on');clearTimeout(hudT);hudT=setTimeout(()=>$('hud').classList.remove('on'),HOLD)}
+let hudT=0;function hud(t,sub){$('hudt').textContent=t;$('huds').textContent=sub||'';$('hud').classList.add('on');clearTimeout(hudT);hudT=setTimeout(()=>$('hud').classList.remove('on'),hold())}
 
 // volume: iPad Safari ignores video.volume, so the sound goes through a Web Audio gain (0-100% of the device volume)
-let actx=null,gain=null,vol=Math.min(1,Math.max(0,parseFloat(store.get('vol'))));if(isNaN(vol))vol=1;
+let actx=null,gain=null,vol=Math.min(1,Math.max(0,S.startVol==='last'?parseFloat(store.get('vol')):parseFloat(S.startVol)/100));if(isNaN(vol))vol=1;
 function audioOn(){if(actx){if(actx.state!=='running')actx.resume().catch(()=>{});return}
   if(vol>=0.999)return;
   try{const C=window.AudioContext||window.webkitAudioContext;actx=new C();const src=actx.createMediaElementSource(v);gain=actx.createGain();gain.gain.value=vol;src.connect(gain).connect(actx.destination);actx.resume().catch(()=>{})}catch(e){actx=null}}
@@ -392,11 +466,11 @@ sg.addEventListener('touchmove',e=>{if(inPanel(e))return;if(e.target===tz||pinch
   if(!swipe.axis){if(Math.hypot(dx,dy)<14)return;swipe.axis=Math.abs(dx)>Math.abs(dy)?'x':(swipe.right?'y':'none');clearTimeout(tapT);if(swipe.axis!=='none'){clearTimeout(uiT);app.classList.add('off')}}
   if(swipe.axis==='x'&&v.duration){
     // full screen width = 90 s, finer near the start of the swipe
-    const secs=Math.sign(dx)*Math.pow(Math.abs(dx)/tz.clientWidth,1.3)*90*1.4;
+    const secs=Math.sign(dx)*Math.pow(Math.abs(dx)/tz.clientWidth,1.3)*S.scrub;
     swipe.target=Math.max(0,Math.min(v.duration,swipe.t0+secs));
     const d=swipe.target-swipe.t0;hud((d<0?'−':'+')+fmt(Math.abs(d)),fmt(swipe.target)+' / '+fmt(v.duration));
     if(v.fastSeek)v.fastSeek(swipe.target);else v.currentTime=swipe.target;
-  }else if(swipe.axis==='y'){setVol(swipe.v0-dy/(tz.clientHeight*0.6),true);if(!actx)audioOn()}
+  }else if(swipe.axis==='y'){setVol(swipe.v0-dy/(tz.clientHeight*({low:0.9,normal:0.6,high:0.35}[S.volSens]||0.6)),true);if(!actx)audioOn()}
 },{passive:false});
 sg.addEventListener('touchend',e=>{if(pinch){if(e.touches.length===0)setTimeout(()=>{pinch=null},50);e.preventDefault();return}
   if(swipe&&swipe.axis){noClickUntil=Date.now()+400;if(swipe.axis==='x'&&swipe.target!=null){v.currentTime=swipe.target;paint()}if(swipe.axis==='y')audioOn()}
@@ -411,7 +485,7 @@ tz.addEventListener('click',e=>{
   const now=Date.now(),z=zone(e.clientX);
   if(now-lastTap<300&&Math.abs(e.clientX-lastX)<120){ // double tap
     clearTimeout(tapT);lastTap=0;
-    if(z===0){setFit(app.dataset.fit==='fit'?'fill':'fit')}else{skip(5*z,true);skipSum=(skipSide===z&&$(z<0?'rl':'rr').classList.contains('on'))?skipSum+5:5;skipSide=z;ripple(z,skipSum)}
+    if(z===0){if(S.dblMid==='play')toggle();else setFit(app.dataset.fit==='fit'?'fill':'fit')}else{skip(S.skip*z,true);skipSum=(skipSide===z&&$(z<0?'rl':'rr').classList.contains('on'))?skipSum+S.skip:S.skip;skipSide=z;ripple(z,skipSum)}
     return}
   lastTap=now;lastX=e.clientX;
   clearTimeout(tapT);tapT=setTimeout(()=>{app.classList.contains('off')?showUI():hideNow()},300);
@@ -426,15 +500,15 @@ let topic=store.get('topic');if(!topic){topic=randTopic();store.set('topic',topi
 function randKey(n){const a='abcdefghijkmnpqrstuvwxyz23456789',b=new Uint8Array(n);crypto.getRandomValues(b);return [...b].map(x=>a[x%a.length]).join('')}
 let key=store.get('key');if(!key||!/^[a-z0-9]{16,}$/.test(key)){key=randKey(24);store.set('key',key)}
 // a pairing in the page address (#channel.password) always wins, so a bookmark or Home Screen icon keeps the same pairing for good
-const PAIR=/^(studyplay-[a-z0-9]{8,64})\.([a-z0-9]{16,64})$/;
-function adopt(code){const m=PAIR.exec(String(code).trim().replace(/^.*#/,''));if(!m)return false;topic=m[1];key=m[2];store.set('topic',topic);store.set('key',key);return true}
+function adopt(code,force){const m=PAIR.exec(String(code).trim().replace(/^.*#/,''));if(!m)return false;const changed=m[1]!==topic;topic=m[1];key=m[2];store.set('topic',topic);store.set('key',key);if(changed||m[3])loadSettings(topic,m[3]?dec(m[3]):null);if(force&&m[3]){S={...DEF,...clean(dec(m[3]))};saveSettings(true)}return true}
 adopt(decodeURIComponent(location.hash.slice(1)));
-function markUrl(){try{history.replaceState(null,'',location.pathname+location.search+'#'+topic+'.'+key)}catch(e){}}
+const fullCode=()=>{const d=diffS();return topic+'.'+key+(Object.keys(d).length?'~'+enc(d):'')};
+function markUrl(){try{history.replaceState(null,'',location.pathname+location.search+'#'+fullCode())}catch(e){}}
 markUrl();
 const cmdUrl=c=>'https://ntfy.sh/'+topic+'/publish?message='+c+'.'+key;
 const base=()=>location.href.split('#')[0].replace(/index\.html$/,'');
 const setupUrl=()=>base()+'setup.html#'+topic+'.'+key;
-function showTopic(){$('url').value=cmdUrl('toggle');$('code').value=topic+'.'+key;try{const q=qrcode(0,'M');q.addData(setupUrl());q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){$('qr').textContent='QR code unavailable'}}
+function showTopic(){$('url').value=cmdUrl('toggle');$('code').value=fullCode();try{const q=qrcode(0,'M');q.addData(setupUrl());q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){$('qr').textContent='QR code unavailable'}}
 showTopic();
 function status(c,t){$('dot').className=c;$('stt').textContent=t}
 // warm connection: WebSocket to ntfy, a watchdog that notices a silent (stale) link within a minute,
@@ -486,15 +560,15 @@ function cmd(c){
   if(c==='toggle'||c==='playpause')toggle();
   else if(c==='play')play();
   else if(c==='pause')v.pause();
-  else if(c==='back5'||c==='rewind')skip(-5);
-  else if(c==='fwd5'||c==='forward')skip(5);
+  else if(c==='back5'||c==='rewind')skip(-S.skip);
+  else if(c==='fwd5'||c==='forward')skip(S.skip);
   else if(c==='faster')setRate(rate+0.1);
   else if(c==='slower')setRate(rate-0.1);
   else return;
   flash('Remote: '+c);
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){connect();if(active)claim();if(!v.paused)wake(true)}else{v.pause()}});
-window.addEventListener('pagehide',()=>v.pause());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){connect();if(active)claim();if(!v.paused)wake(true)}else if(S.bgPause){v.pause()}});
+window.addEventListener('pagehide',()=>{if(S.bgPause)v.pause()});
 window.addEventListener('pageshow',e=>{if(e.persisted)connect()});
 window.addEventListener('online',connect);
 window.addEventListener('focus',()=>{if(!isOpen())connect()});
@@ -508,9 +582,9 @@ $('close').onclick=()=>$('sheet').classList.remove('on');
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').classList.remove('on')});
 let confirmT=0;
 $('newPair').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to confirm';clearTimeout(confirmT);confirmT=setTimeout(()=>{delete b.dataset.sure;b.textContent='New channel and password'},4000);return}
-  delete b.dataset.sure;b.textContent='New channel and password';topic=randTopic();key=randKey(24);store.set('topic',topic);store.set('key',key);markUrl();showTopic();connect();flash('New pairing: set up your Shortcut again')};
-$('restore').onclick=()=>{const t=$('code').value;if(t.trim()===topic+'.'+key){flash('Already using this pairing');return}if(adopt(t)){markUrl();showTopic();connect();flash('Pairing restored')}else flash('That pairing code is not valid')};
-$('copyCode').onclick=e=>copy(topic+'.'+key,e.currentTarget);
+  delete b.dataset.sure;b.textContent='New channel and password';topic=randTopic();key=randKey(24);store.set('topic',topic);store.set('key',key);saveSettings(true);markUrl();showTopic();connect();flash('New pairing: set up your Shortcut again')};
+$('restore').onclick=()=>{const t=$('code').value;if(t.trim()===fullCode()){flash('Already using this pairing');return}if(adopt(t,true)){markUrl();showTopic();connect();applyAll();flash('Pairing and settings restored')}else flash('That pairing code is not valid')};
+$('copyCode').onclick=e=>copy(fullCode(),e.currentTarget);
 async function copy(t,b){try{await navigator.clipboard.writeText(t);const o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1200)}catch(e){$('url').select();flash('Select and copy by hand')}}
 $('copyUrl').onclick=e=>copy(cmdUrl('toggle'),e.currentTarget);
 $('test').onclick=()=>{fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'toggle.'+key}).then(r=>flash(r.ok?'Test sent':'Test failed')).catch(()=>flash('Test failed'))};
@@ -518,10 +592,10 @@ $('test').onclick=()=>{fetch('https://ntfy.sh/'+encodeURIComponent(topic),{metho
 
 // ---------- controls auto-hide after 3 s ----------
 let uiT=0;
-function busy(){return !v.src||$('presets').classList.contains('on')||$('fitPanel').classList.contains('on')||$('lib').classList.contains('on')||$('sheet').classList.contains('on')||dragging||document.activeElement===$('q')}
+function busy(){return !v.src||$('setsheet').classList.contains('on')||$('presets').classList.contains('on')||$('fitPanel').classList.contains('on')||$('lib').classList.contains('on')||$('sheet').classList.contains('on')||dragging||document.activeElement===$('q')}
 let lastUse=Date.now();
-function showUI(){lastUse=Date.now();app.classList.remove('off');clearTimeout(uiT);uiT=setTimeout(hideUI,3000)}
-function hideUI(){if($('presets').classList.contains('on')&&Date.now()-lastUse>6000)togglePresets(false);if(busy()){uiT=setTimeout(hideUI,3000);return}app.classList.add('off')}
+function showUI(){lastUse=Date.now();app.classList.remove('off');clearTimeout(uiT);uiT=setTimeout(hideUI,S.hide*1000)}
+function hideUI(){if($('presets').classList.contains('on')&&Date.now()-lastUse>6000)togglePresets(false);if(busy()){uiT=setTimeout(hideUI,S.hide*1000);return}app.classList.add('off')}
 function hideNow(){if(busy())return;clearTimeout(uiT);app.classList.add('off')}
 $('ui').addEventListener('pointerdown',e=>{if(e.target.closest('button,input'))showUI()},true);
 $('lib').addEventListener('pointerdown',showUI,true);
@@ -531,7 +605,7 @@ $('gear2').onclick=()=>$('sheet').classList.add('on');
 showUI();
 
 // ---------- auto-update: checks version.json; reloads by itself when no video is loaded ----------
-const VERSION='2026-12-05.3';let newVer='';
+const VERSION='2026-12-05.5';let newVer='';
 function doUpdate(){store.set('updated','1');location.replace(location.pathname+'?v='+encodeURIComponent(newVer)+location.hash)}
 async function checkUpdate(manual){const say=t=>{if(manual){$('chkMsg').textContent=t;flash(t)}};try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok){say('Could not check right now');return}const j=await r.json();const nv=String(j.v||'');
   if(!nv||nv===VERSION){say('You have the latest version');return}newVer=nv;say('Update found: '+nv+(v.src?'. Tap Update ready at the top.':'. Updating…'));
@@ -539,10 +613,32 @@ async function checkUpdate(manual){const say=t=>{if(manual){$('chkMsg').textCont
 $('updBtn').onclick=()=>{if(newVer)doUpdate()};
 document.querySelectorAll('.verTxt').forEach(e=>e.textContent='Version '+VERSION);
 document.querySelectorAll('.chk').forEach(a=>a.onclick=e=>{e.preventDefault();store.set('triedVer','');checkUpdate(true)});
-if(store.get('updated')){try{localStorage.removeItem('updated')}catch(e){}setTimeout(()=>flash('Player updated'),600)}
+const wasUpd=!!store.get('updated');if(wasUpd){try{localStorage.removeItem('updated')}catch(e){}setTimeout(()=>flash('Player updated'),600)}
 checkUpdate();
 setInterval(()=>{if(document.visibilityState==='visible')checkUpdate()},10*60*1000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+
+// ---------- settings sheet ----------
+const SKEYS=Object.keys(DEF);
+function themeSvg(t){return '<svg viewBox="0 0 104 64"><rect width="104" height="64" rx="8" fill="#000"/><rect x="0" y="0" width="104" height="44" rx="8" fill="'+t[5]+'"/><rect x="6" y="6" width="28" height="9" rx="4.5" fill="'+t[4].replace(/,\.5\)|,\.55\)/,',1)')+'"/><circle cx="52" cy="24" r="9" fill="'+t[1]+'"/><path d="M49 19.5v9l7.5-4.5z" fill="#fff"/><rect x="6" y="50" width="92" height="4" rx="2" fill="'+t[6]+'"/><rect x="6" y="50" width="46" height="4" rx="2" fill="'+t[2]+'"/><rect x="72" y="6" width="26" height="9" rx="4.5" fill="'+t[8]+'"/></svg>'}
+function renderOpts(){
+  $('themeOpts').innerHTML=Object.entries(THEMES).map(([k,t])=>'<button type="button" class="opt'+(S.theme===k?' on':'')+'" data-theme="'+k+'">'+themeSvg(t)+t[0]+'</button>').join('');
+  const last='<svg viewBox="-2 -2 104 74"><rect x="-1" y="-1" width="102" height="72" rx="6" fill="#000" stroke="'+'#7f8a99'+'" stroke-width="2"/><path d="M50 18a17 17 0 1 0 17 17h-6a11 11 0 1 1-11-11v7l10-10-10-10z" fill="#cfd8e3"/></svg>';
+  $('fitOpts').innerHTML='<button type="button" class="opt'+(S.startFit==='last'?' on':'')+'" data-fit="last">'+last+'Last used<small>Whatever you used last</small></button>'+FITS.map(([k,n])=>'<button type="button" class="opt'+(S.startFit===k?' on':'')+'" data-fit="'+k+'">'+fitSvg(k)+n+'<small>'+FITDESC[k]+'</small></button>').join('')}
+$('themeOpts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;S.theme=b.dataset.theme;applyAll();saveSettings(true)});
+$('fitOpts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;S.startFit=b.dataset.fit;if(S.startFit!=='last')setFit(S.startFit,true);renderOpts();saveSettings(true)});
+function fillSettings(){for(const k of SKEYS){const el=$('s_'+k);if(!el)continue;if(el.type==='checkbox')el.checked=!!S[k];else{el.value=String(S[k]);if(el.tagName==='SELECT'&&el.value!==String(S[k])){const o=document.createElement('option');o.value=o.textContent=String(S[k]);el.appendChild(o);el.value=String(S[k])}}}}
+function saveSettings(quiet){store.set('settings:'+topic,enc(diffS()));markUrl();if($('code'))$('code').value=fullCode();if(!quiet)flash('Settings saved')}
+function applyAll(){applyTheme();skipLabels();setRate(rate);fillSettings();renderOpts()}
+function readSettings(){for(const k of SKEYS){const el=$('s_'+k);if(!el)continue;let x=el.type==='checkbox'?el.checked:el.value;if(typeof DEF[k]==='number')x=parseFloat(x)||DEF[k];S[k]=x}
+  if(!presetList().length)S.presets=DEF.presets;applyAll();saveSettings(true)}
+document.querySelectorAll('#setsheet select,#setsheet input').forEach(el=>el.addEventListener('change',readSettings));
+$('setBtn').onclick=()=>{fillSettings();renderOpts();$('setsheet').classList.add('on');closeLib()};
+$('setDone').onclick=()=>{readSettings();$('setsheet').classList.remove('on');flash('Settings saved');showUI()};
+$('setsheet').addEventListener('click',e=>{if(e.target===$('setsheet')){readSettings();$('setsheet').classList.remove('on')}});
+$('setReset').onclick=()=>{S={...DEF};applyAll();saveSettings(true);flash('Settings reset to defaults')};
+fillSettings();
+if(settingsFrom)setTimeout(()=>flash(settingsFrom==='link'?'Settings loaded from your link':'Settings loaded automatically'),wasUpd?2600:500);
 
 // ---------- keyboard ----------
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();toggle()}else if(e.key==='ArrowLeft')skip(-5);else if(e.key==='ArrowRight')skip(5)});
