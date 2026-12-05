@@ -205,15 +205,20 @@ details.adv .sg{border-top:0;margin-top:0}
 .it.sel{background:var(--acc)}
 .it.cur{color:var(--accL)}
 .it b{flex:1;font-weight:500;overflow-wrap:anywhere}
-.it.vid{flex-direction:column;align-items:stretch;gap:7px;padding:12px 16px}
+.it.vid{gap:8px;padding:12px 6px 12px 16px}
+.vc{flex:1;display:flex;flex-direction:column;gap:7px}
 .it.vid .r1{display:flex;align-items:flex-start;gap:10px}
 .it.vid .r2{display:flex;align-items:center;gap:10px}
 .pbar{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}
 .pbar u{display:block;height:100%;background:var(--accL)}
 .it.done .pbar u{background:var(--ok)}
 .it.vid i{font-size:14px;font-variant-numeric:tabular-nums}
-.tick{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ok);margin-top:2px}
-.tick svg{width:14px;height:14px;fill:#04210f}
+.mk1{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;cursor:pointer}
+.mk1 span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid #5d6b7c;transition:background .2s,border-color .2s}
+.mk1 svg{width:17px;height:17px;fill:#5d6b7c}
+.it.done .mk1 span{background:var(--ok);border-color:var(--ok)}
+.it.done .mk1 svg{fill:#04210f}
+.mk1:active span{transform:scale(.88)}
 .it i{font-style:normal;color:var(--dim);font-size:15px;white-space:nowrap}
 .it i.done{color:var(--ok)}
 .it.fold{font-size:19px}
@@ -423,7 +428,7 @@ const TICK='<span class="tick" aria-label="Watched"><svg viewBox="0 0 24 24"><pa
 function vidRow(i){const it=lib[i],p=posOf(it.key),d=durOf(it.key),done=p<0;
   const pct=done?100:d&&p>0?Math.min(100,p/d*100):0;
   const t=d?(p>0&&!done?fmt(p)+' / '+fmt(d):fmt(d)):(p>0?fmt(p):'');
-  return '<button class="it vid'+(done?' done':'')+(it.key===curKey?' cur':'')+'" data-i="'+i+'"><span class="r1"><b>'+esc(it.name)+'</b>'+(done?TICK:'')+'</span><span class="r2"><span class="pbar"><u style="width:'+pct.toFixed(1)+'%"></u></span><i>'+t+'</i></span></button>'}
+  return '<button class="it vid'+(done?' done':'')+(it.key===curKey?' cur':'')+'" data-i="'+i+'"><span class="vc"><b>'+esc(it.name.replace(/\.[^.]+$/,''))+'</b><span class="r2"><span class="pbar"><u style="width:'+pct.toFixed(1)+'%"></u></span><i>'+t+'</i></span></span><span class="mk1" role="button" aria-label="'+(done?'Watched, tap to unmark':'Mark as watched')+'" data-m="'+i+'"><span><svg viewBox="0 0 24 24"><path d="M9.5 16.2 5.3 12l-1.5 1.5 5.7 5.7L21 7.7l-1.5-1.5z"/></svg></span></span></button>'}
 function updRow(i){document.querySelectorAll('#flist [data-i="'+i+'"],#vlist [data-i="'+i+'"]').forEach(b=>b.outerHTML=vidRow(i))}
 // durations: read straight from the MP4/MOV header (fast, no decoding); other formats fall back to a hidden video element
 const durQ=[];let probing=false;
@@ -470,9 +475,10 @@ function renderLib(){
   $('vlist').innerHTML=h;
   queueDur(ids.concat(rootIds));
 }
-$('flist').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;if(b.dataset.i!=null){playIdx(+b.dataset.i);return}selFolder=b.dataset.f;renderLib();$('vlist').scrollTop=0});
+function markTap(e){const m=e.target.closest('.mk1');if(!m)return false;e.stopPropagation();const k=lib[+m.dataset.m].key;if(posOf(k)<0)store.del('pos:'+k);else store.set('pos:'+k,-1);const sc=[$('flist').scrollTop,$('vlist').scrollTop];renderLib();$('flist').scrollTop=sc[0];$('vlist').scrollTop=sc[1];return true}
+$('flist').addEventListener('click',e=>{if(markTap(e))return;const b=e.target.closest('.it');if(!b)return;if(b.dataset.i!=null){playIdx(+b.dataset.i);return}selFolder=b.dataset.f;renderLib();$('vlist').scrollTop=0});
 function playIdx(i){const it=lib[i];load(it.f,it.key);closeLib();goFull()}
-$('vlist').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;playIdx(+b.dataset.i)});
+$('vlist').addEventListener('click',e=>{if(markTap(e))return;const b=e.target.closest('.it');if(!b)return;playIdx(+b.dataset.i)});
 $('pvBack').onclick=()=>{selFolder=null;renderLib()};
 function openLib(){if(selFolder===null&&curKey){const c=lib.find(it=>it.key===curKey);if(c&&c.top!==MAIN)selFolder=c.top}renderLib();$('lib').classList.add('on');$('libScrim').classList.add('on');showUI()}
 function closeLib(){$('lib').classList.remove('on');$('libScrim').classList.remove('on');showUI()}
@@ -727,7 +733,7 @@ if(role==='controller'&&/[?&]as=controller/.test(location.search))setTimeout(()=
 showUI();
 
 // ---------- auto-update: checks version.json; reloads by itself when no video is loaded ----------
-const VERSION='2026-12-05.8';let newVer='';
+const VERSION='2026-12-05.9';let newVer='';
 function doUpdate(){store.set('updated','1');location.replace(location.pathname+'?v='+encodeURIComponent(newVer)+location.hash)}
 const when=t=>{const d=new Date(+t),n=new Date(),hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'at '+hm:d.toLocaleDateString([],{day:'numeric',month:'short'})+', '+hm};
 let showVer=false,latest=false,updState='';
