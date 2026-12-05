@@ -43,7 +43,24 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 .scrim.t{top:0;height:150px;background:linear-gradient(rgba(0,0,0,.65),rgba(0,0,0,0))}
 .scrim.b{bottom:0;height:200px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.75))}
 #top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
-#updBtn{background:var(--accL);color:#00213f}#updBtn[hidden]{display:none}
+#updBox{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bar2)}
+#updBox .note{margin:0;font-size:14px;flex:1}
+#updNow{background:var(--ok)!important;color:#04210f!important;border:0!important}
+.badge{position:relative}.badge::after{content:"";position:absolute;top:5px;right:5px;width:11px;height:11px;border-radius:50%;background:var(--ok);border:2px solid var(--bar)}
+#markPanel{position:absolute;inset:0;z-index:7;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px}
+#markPanel.on{display:flex}
+.mpc{width:min(1100px,100%);height:100%;max-height:900px;background:var(--bar);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;overflow:hidden}
+.mph{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.mph b{flex:1;font-size:21px}
+.mph button{min-height:44px;border-radius:10px;border:0;background:var(--accH);color:#fff;font:600 16px/1 var(--ff);padding:0 20px;cursor:pointer}
+#mpAll{display:flex;align-items:center;gap:10px;width:220px}
+.mpb{flex:1;display:flex;min-height:0}
+#mpF{width:min(340px,40%);flex:none;border-right:1px solid var(--line)}
+#mpV{flex:1;background:var(--bar2)}
+.sh .mk1{margin:-8px -10px -8px 0}
+.sh.done .mk1 span{background:var(--ok);border-color:var(--ok)}.sh.done .mk1 svg{fill:#04210f}
+#markBtn{min-height:48px;border-radius:12px;border:0;background:var(--accH);color:#fff;font:600 16px/1 var(--ff);padding:0 20px;cursor:pointer;display:inline-flex;align-items:center;gap:10px}
+#markBtn svg{width:20px;height:20px;fill:#fff}
 #title{flex:1;text-align:center;font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 .gb{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:44px;padding:0 14px;border-radius:22px;border:0;background:var(--glass);color:#fff;font:600 16px/1 var(--ff);cursor:pointer;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .gb svg{width:20px;height:20px;fill:#fff;flex:none}
@@ -140,7 +157,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 .sg label.chkrow{display:flex;align-items:center;gap:10px;grid-column:1/-1}
 .sg input[type=checkbox]{width:22px;height:22px;accent-color:var(--accL)}
 #setBtn{margin-left:auto}
-.opts.th{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+.opts.th{grid-template-columns:repeat(5,1fr)}
 .opts.th .opt{padding:5px}
 .opts.th .opt svg{max-width:none}
 details.adv{border-top:1px solid var(--line);margin-top:12px;padding-top:6px}
@@ -265,7 +282,6 @@ details.adv .sg{border-top:0;margin-top:0}
       <div id="top">
         <button class="gb ic" id="libBtn" aria-label="Open the sidebar"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4 3h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v14h5V5zm7 0v14h9V5zM5 7h3v1.6H5zm0 3h3v1.6H5zm0 3h3v1.6H5z"/></svg></button>
         <div id="title"></div>
-        <button class="gb" id="updBtn" hidden aria-label="Update the player">Update ready</button>
         <span class="sp"></span>
       </div>
       <div id="mid">
@@ -288,7 +304,8 @@ details.adv .sg{border-top:0;margin-top:0}
     <div id="libScrim"></div>
     <div id="lib" aria-label="Sidebar">
       <div class="pane" id="pf">
-        <div class="ph"><button class="ib" hidden id="remBtn" aria-label="Remote setup" title="Remote setup"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 6h6a2.5 2.5 0 0 1 2.5 2.5v12A2.5 2.5 0 0 1 15 23H9a2.5 2.5 0 0 1-2.5-2.5v-12A2.5 2.5 0 0 1 9 6zm3 2.3a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4zm-2.2 7a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm4.4 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zM9.8 18.6a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm4.4 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/><path d="M8.2 3.4a5.6 5.6 0 0 1 7.6 0l-1.1 1.1a4 4 0 0 0-5.4 0zM5.9 1.1a8.9 8.9 0 0 1 12.2 0L17 2.2a7.3 7.3 0 0 0-10 0z"/></svg></button></div>
+        <div class="ph"><button class="ib" hidden id="remBtn" aria-label="Remote setup" title="Remote setup"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 6h6a2.5 2.5 0 0 1 2.5 2.5v12A2.5 2.5 0 0 1 15 23H9a2.5 2.5 0 0 1-2.5-2.5v-12A2.5 2.5 0 0 1 9 6zm3 2.3a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4zm-2.2 7a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm4.4 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zM9.8 18.6a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm4.4 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/><path d="M8.2 3.4a5.6 5.6 0 0 1 7.6 0l-1.1 1.1a4 4 0 0 0-5.4 0zM5.9 1.1a8.9 8.9 0 0 1 12.2 0L17 2.2a7.3 7.3 0 0 0-10 0z"/></svg></button><button class="ib" id="chk1" aria-label="Check for updates"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A8 8 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg></button></div>
+        <div id="updBox" hidden><button class="ib pri" id="updNow" hidden aria-label="Update now" title="Update now"><svg viewBox="0 0 24 24"><path d="M11 3h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM4 18h16v3H4z"/></svg></button><p class="note" id="chkMsg"></p></div>
         <div id="flist" class="pl"><div class="none">No folder chosen yet.</div></div>
         <div id="libfoot"><button class="ib" id="pickDir2" aria-label="Choose folder" title="Choose folder"><svg viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg></button><div id="libprog" hidden><span><b id="lpN"></b><i id="lpP"></i></span><span class="pbar"><u id="lpB"></u></span></div><button class="ib" id="setBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.3 2.9a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.3-2.9a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button></div>
       </div>
@@ -315,12 +332,9 @@ details.adv .sg{border-top:0;margin-top:0}
         <div class="sg"><h3>Picture and look</h3>
           <div class="wide"><span class="lbl">Picture size when the player opens</span><div class="opts" id="fitOpts"></div></div>
           <div class="wide"><span class="lbl">Colour theme</span><div class="opts th" id="themeOpts"></div></div>
-          <label class="chkrow"><input type="checkbox" id="s_bgPause"> Pause when the player goes to the background</label>
-          <label class="chkrow"><input type="checkbox" id="s_resume"> Resume each video where I stopped</label>
         </div>
         <div class="sg"><h3>Watched videos</h3>
-          <p class="note wide" style="margin:0">Tick a video, a subfolder or a whole folder to mark it as watched. Untick to clear the mark and its progress.</p>
-          <div class="wide" id="marks"></div>
+          <div class="wide"><button id="markBtn"><svg viewBox="0 0 24 24"><path d="M9.5 16.2 5.3 12l-1.5 1.5 5.7 5.7L21 7.7l-1.5-1.5z"/></svg>Mark videos as done</button></div>
         </div>
         <details class="adv" id="adv"><summary>Advanced</summary>
           <div class="sg">
@@ -329,10 +343,18 @@ details.adv .sg{border-top:0;margin-top:0}
             <label>Volume swipe sensitivity<select id="s_volSens"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label>
             <label>Volume when the player opens<select id="s_startVol"><option value="last">Last used</option><option value="100">100%</option><option value="75">75%</option><option value="50">50%</option><option value="25">25%</option></select></label>
             <label>Hide controls after<select id="s_hide"><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="8">8 s</option></select></label>
+            <label class="chkrow"><input type="checkbox" id="s_bgPause"> Pause when the player goes to the background</label>
+            <label class="chkrow"><input type="checkbox" id="s_resume"> Resume each video where I stopped</label>
             <div class="wide"><button id="setReset">Restore default settings</button> <span class="note">Your pairing and watched marks stay.</span></div>
           </div>
         </details>
         <div class="row" style="justify-content:flex-end"><button id="setDone" class="pri">Done</button></div>
+      </div>
+    </div>
+    <div id="markPanel" role="dialog" aria-label="Mark videos as done">
+      <div class="mpc">
+        <div class="mph"><b>Mark videos as done</b><span id="mpAll"></span><button id="mpDone">Done</button></div>
+        <div class="mpb"><div id="mpF" class="pl"></div><div id="mpV" class="pl"></div></div>
       </div>
     </div>
     <div id="sheet">
@@ -351,7 +373,6 @@ details.adv .sg{border-top:0;margin-top:0}
           <div class="row"><input id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Pairing code"><button id="copyCode">Copy</button><button id="restore">Use</button></div>
         </div>
         <p class="note" id="rej"></p>
-        <div class="srow"><button class="ib" id="chk1" aria-label="Check for updates"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A8 8 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg></button><p class="note" id="chkMsg"></p></div>
         <div class="row" style="justify-content:flex-end"><button id="close" class="pri">Done</button></div>
       </div>
     </div>
@@ -375,8 +396,6 @@ const THEMES={
  sky:['Sky','#124a8c','#8cc4ff','#1a5fb0','rgba(18,60,110,.5)','#0c1320','#1f2f47','#111a2a','#162640','#12294a'],
  teal:['Midnight teal','#0f4c5c','#7fd4d0','#13697d','rgba(10,62,74,.5)','#0b1416','#1c3036','#0f1b1e','#13292e','#0e2e35'],
  forest:['Forest','#1f4d3a','#9ed6b4','#2a6a50','rgba(24,64,48,.5)','#0c1512','#1d3029','#101c18','#152a22','#143326'],
- plum:['Plum','#3b2a5c','#c3a6f0','#523a80','rgba(52,36,82,.5)','#110f18','#2a2338','#16131f','#211b30','#2a1f42'],
- rose:['Rose','#5c1f33','#f2a7b9','#7d2a45','rgba(82,26,44,.5)','#160d11','#352029','#1c1217','#2a1820','#3a1626'],
  graphite:['Graphite','#2f3238','#d0d4da','#43474f','rgba(48,50,56,.55)','#121212','#2a2a2a','#181818','#222326','#26282c']};
 const PAIR=/^(studyplay-[a-z0-9]{8,64})\.([a-z0-9]{16,64})(?:~([A-Za-z0-9_-]+))?$/;
 const enc=o=>{try{return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch(e){return ''}};
@@ -388,7 +407,7 @@ function loadSettings(tp,fallback){const local=dec(store.get('settings:'+tp)||''
   if(local){S={...DEF,...clean(local)};settingsFrom='saved'}else if(fallback){S={...DEF,...clean(fallback)};settingsFrom='link';store.set('settings:'+tp,enc(diffS()))}else{S={...DEF};settingsFrom=''}}
 function diffS(){const d={};for(const k in DEF)if(S[k]!==DEF[k])d[k]=S[k];return d}
 loadSettings(hashM?hashM[1]:(store.get('topic')||''),hashM&&hashM[3]?dec(hashM[3]):null);
-function applyTheme(){const t=THEMES[S.theme]||THEMES.blue,r=document.documentElement.style;['--acc','--accL','--accH','--glass','--bar','--line','--bar2','--btn','--sh'].forEach((k,i)=>r.setProperty(k,t[i+1]))}
+function applyTheme(){if(!THEMES[S.theme])S.theme='blue';const t=THEMES[S.theme]||THEMES.blue,r=document.documentElement.style;['--acc','--accL','--accH','--glass','--bar','--line','--bar2','--btn','--sh'].forEach((k,i)=>r.setProperty(k,t[i+1]))}
 applyTheme();
 const presetList=()=>{const a=String(S.presets).split(/[ ,;]+/).map(Number).filter(x=>x>=0.1&&x<=4);return a.length?[...new Set(a)].sort((x,y)=>x-y):[1]};
 const ICON_PLAY='<path d="M8 5v14l11-7z"/>',ICON_PAUSE='<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
@@ -429,7 +448,7 @@ function vidRow(i){const it=lib[i],p=posOf(it.key),d=durOf(it.key),done=p<0;
   const pct=done?100:d&&p>0?Math.min(100,p/d*100):0;
   const t=d?(p>0&&!done?fmt(p)+' / '+fmt(d):fmt(d)):(p>0?fmt(p):'');
   return '<button class="it vid'+(done?' done':'')+(it.key===curKey?' cur':'')+'" data-i="'+i+'"><span class="vc"><b>'+esc(it.name.replace(/\.[^.]+$/,''))+'</b><span class="r2"><span class="pbar"><u style="width:'+pct.toFixed(1)+'%"></u></span><i>'+t+'</i></span></span><span class="mk1" role="button" aria-label="'+(done?'Watched, tap to unmark':'Mark as watched')+'" data-m="'+i+'"><span><svg viewBox="0 0 24 24"><path d="M9.5 16.2 5.3 12l-1.5 1.5 5.7 5.7L21 7.7l-1.5-1.5z"/></svg></span></span></button>'}
-function updRow(i){document.querySelectorAll('#flist [data-i="'+i+'"],#vlist [data-i="'+i+'"]').forEach(b=>b.outerHTML=vidRow(i))}
+function updRow(i){document.querySelectorAll('#flist [data-i="'+i+'"],#vlist [data-i="'+i+'"],#mpV [data-i="'+i+'"]').forEach(b=>b.outerHTML=vidRow(i))}
 // durations: read straight from the MP4/MOV header (fast, no decoding); other formats fall back to a hidden video element
 const durQ=[];let probing=false;
 async function mp4Dur(f){let off=0;const rd=async(o,n)=>new DataView(await f.slice(o,o+n).arrayBuffer());
@@ -481,7 +500,7 @@ function playIdx(i){const it=lib[i];load(it.f,it.key);closeLib();goFull()}
 $('vlist').addEventListener('click',e=>{if(markTap(e))return;const b=e.target.closest('.it');if(!b)return;playIdx(+b.dataset.i)});
 $('pvBack').onclick=()=>{selFolder=null;renderLib()};
 function openLib(){if(selFolder===null&&curKey){const c=lib.find(it=>it.key===curKey);if(c&&c.top!==MAIN)selFolder=c.top}renderLib();$('lib').classList.add('on');$('libScrim').classList.add('on');showUI()}
-function closeLib(){$('lib').classList.remove('on');$('libScrim').classList.remove('on');showUI()}
+function closeLib(){$('updBox').hidden=true;$('lib').classList.remove('on');$('libScrim').classList.remove('on');showUI()}
 $('libBtn').onclick=$('libBtn2').onclick=()=>{$('lib').classList.contains('on')?closeLib():openLib()};
 $('libScrim').onclick=closeLib;
 $('remBtn').onclick=()=>{if(!role)return;closeLib();$('sheet').classList.add('on')};
@@ -565,7 +584,7 @@ setVol(vol,false);
 v.addEventListener('play',()=>{if(actx&&actx.state!=='running')actx.resume().catch(()=>{})});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&actx)actx.resume().catch(()=>{})});
 
-const sg=$('stage'),inPanel=e=>e.target.closest&&e.target.closest('#lib,#libScrim,#sheet,#setsheet,#fitPanel');
+const sg=$('stage'),inPanel=e=>e.target.closest&&e.target.closest('#lib,#libScrim,#sheet,#setsheet,#markPanel,#fitPanel');
 sg.addEventListener('touchstart',e=>{if(inPanel(e))return;
   if(e.touches.length===2){const[a,b]=e.touches;pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),done:false};swipe=null;clearTimeout(tapT);return}
   if(e.target!==tz||!v.src)return;
@@ -733,7 +752,7 @@ if(role==='controller'&&/[?&]as=controller/.test(location.search))setTimeout(()=
 showUI();
 
 // ---------- auto-update: checks version.json; reloads by itself when no video is loaded ----------
-const VERSION='2026-12-05.9';let newVer='';
+const VERSION='2026-12-05.10';let newVer='';
 function doUpdate(){store.set('updated','1');location.replace(location.pathname+'?v='+encodeURIComponent(newVer)+location.hash)}
 const when=t=>{const d=new Date(+t),n=new Date(),hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'at '+hm:d.toLocaleDateString([],{day:'numeric',month:'short'})+', '+hm};
 let showVer=false,latest=false,updState='';
@@ -747,12 +766,13 @@ async function checkUpdate(manual){if(manual)$('chk1').classList.add('spin');
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok){if(manual){updState='Could not check right now';paintUpd()}return}const j=await r.json();const nv=String(j.v||'');
     store.set('checkedAt',Date.now());
     if(!nv||nv===VERSION){latest=true;updState='';paintUpd();return}
-    newVer=nv;latest=false;updState=v.src?'Update found. Tap Update ready at the top.':'Update found. Updating…';paintUpd();if(manual)flash(updState);
-    if(!v.src&&store.get('triedVer')!==nv){store.set('triedVer',nv);doUpdate()}else $('updBtn').hidden=false}
+    newVer=nv;latest=false;updState=v.src?'Update found. Tap the green icon to update.':'Update found. Updating…';paintUpd();if(manual)flash(updState);
+    if(!v.src&&store.get('triedVer')!==nv){store.set('triedVer',nv);doUpdate()}else showUpdNow()}
   catch(e){if(manual){updState='Could not check right now';paintUpd()}}
   finally{if(manual)setTimeout(()=>$('chk1').classList.remove('spin'),400)}}
-$('updBtn').onclick=()=>{if(newVer)doUpdate()};
-$('chk1').onclick=()=>{store.set('triedVer','');updState='';checkUpdate(true)};
+function showUpdNow(){$('updNow').hidden=false;$('chk1').classList.add('badge');$('libBtn').classList.add('badge')}
+$('updNow').onclick=()=>{if(newVer)doUpdate()};
+$('chk1').onclick=()=>{$('updBox').hidden=false;store.set('triedVer','');updState='';checkUpdate(true)};
 const wasUpd=!!store.get('updated');if(wasUpd){try{localStorage.removeItem('updated')}catch(e){}store.set('updatedAt',Date.now());setTimeout(()=>flash('Player updated'),600)}
 paintUpd();
 checkUpdate();
@@ -784,28 +804,32 @@ function saveSettings(quiet){store.set('settings:'+topic,enc(diffS()));markUrl()
 function applyAll(){applyTheme();skipLabels();setRate(rate);fillSettings();renderOpts()}
 function readSettings(){for(const k of SKEYS){const el=$('s_'+k);if(!el)continue;let x=el.type==='checkbox'?el.checked:el.value;if(typeof DEF[k]==='number')x=parseFloat(x)||DEF[k];S[k]=x}
   if(!presetList().length)S.presets=DEF.presets;applyAll();saveSettings(true)}
-document.querySelectorAll('#setsheet .sg select,#setsheet .sg input:not(#marks input)').forEach(el=>el.addEventListener('change',readSettings));
-$('setBtn').onclick=()=>{$('roleSel').value=role;fillSettings();renderOpts();renderMarks();$('adv').open=false;$('setsheet').classList.add('on');closeLib()};
-// ---- watched marks: folders > subfolders > videos, ticked = watched ----
-let mkGroups=[];
-function renderMarks(){if(!lib.length){$('marks').innerHTML='<div class="none">Choose your main folder first (folder button in the sidebar), then mark videos here.</div>';return}
-  mkGroups=[];const tops=[];for(const it of lib)if(!tops.includes(it.top))tops.push(it.top);
+document.querySelectorAll('#setsheet .sg select,#setsheet .sg input').forEach(el=>el.addEventListener('change',readSettings));
+$('setBtn').onclick=()=>{$('roleSel').value=role;fillSettings();renderOpts();$('adv').open=false;$('setsheet').classList.add('on');closeLib()};
+// ---- mark videos as done: folders on the left, that folder's videos by subfolder on the right ----
+let mpSel=null,mpGroups=[];
+const idsOf=f=>lib.map((it,i)=>i).filter(i=>lib[i].top===f);
+const MK1=(attr,lbl)=>'<span class="mk1" role="button" aria-label="'+lbl+'" '+attr+'><span><svg viewBox="0 0 24 24"><path d="M9.5 16.2 5.3 12l-1.5 1.5 5.7 5.7L21 7.7l-1.5-1.5z"/></svg></span></span>';
+function renderMP(){const tops=[];for(const it of lib)if(!tops.includes(it.top))tops.push(it.top);
   tops.sort((a,b)=>a===MAIN?-1:b===MAIN?1:natural(a,b));
-  const row=i=>'<label class="mv"><input type="checkbox" data-i="'+i+'">'+esc(lib[i].name)+'</label>';
-  const grp=(name,ids,inner)=>{const g=mkGroups.push(ids)-1;return '<details class="mk"><summary><input type="checkbox" data-g="'+g+'" aria-label="Mark all in '+esc(name)+'"><b>'+esc(name)+'</b><small data-c="'+g+'"></small></summary>'+inner+'</details>'};
-  let h='';
-  for(const t of tops){const ids=lib.map((it,i)=>i).filter(i=>lib[i].top===t);
-    const subs=[];for(const i of ids)if(lib[i].sub&&!subs.includes(lib[i].sub))subs.push(lib[i].sub);
-    let inner=ids.filter(i=>!lib[i].sub).map(row).join('');
-    for(const sb of subs){const sids=ids.filter(i=>lib[i].sub===sb);inner+=grp(sb,sids,sids.map(row).join(''))}
-    h+=grp(t,ids,inner)}
-  $('marks').innerHTML=h;syncMarks()}
-function syncMarks(){$('marks').querySelectorAll('input[data-i]').forEach(c=>{c.checked=posOf(lib[+c.dataset.i].key)<0});
-  $('marks').querySelectorAll('input[data-g]').forEach(c=>{const ids=mkGroups[+c.dataset.g],n=ids.filter(i=>posOf(lib[i].key)<0).length;c.checked=n===ids.length;c.indeterminate=n>0&&n<ids.length;
-    const sm=$('marks').querySelector('small[data-c="'+c.dataset.g+'"]');if(sm)sm.textContent=n+' / '+ids.length})}
-function markIds(ids,on){for(const i of ids){const k=lib[i].key;if(on)store.set('pos:'+k,-1);else store.del('pos:'+k)}}
-$('marks').addEventListener('change',e=>{const c=e.target;if(c.dataset.i!=null)markIds([+c.dataset.i],c.checked);else if(c.dataset.g!=null)markIds(mkGroups[+c.dataset.g],c.checked);else return;syncMarks();renderLib()});
-$('marks').addEventListener('click',e=>{if(e.target.matches('summary input'))e.stopPropagation()});
+  if(mpSel===null||!tops.includes(mpSel))mpSel=tops[0];
+  const all=stat(lib.map((it,i)=>i));$('mpAll').innerHTML=statHtml(all);
+  $('mpF').innerHTML=tops.map(f=>'<button class="it fold'+(f===mpSel?' sel':'')+'" data-f="'+esc(f)+'"><span class="fc"><b>'+esc(f)+'</b><span class="r2">'+statHtml(stat(idsOf(f)))+'</span></span></button>').join('');
+  const ids=idsOf(mpSel);mpGroups=[ids];const fs=stat(ids);
+  let h='<div class="sh'+(fs.full?' done':'')+'"><span class="shr"><b>'+esc(mpSel)+' (whole folder)</b>'+MK1('data-g="0"','Mark the whole folder')+'</span><span class="shr">'+statHtml(fs)+'</span></div>',prev=null;
+  for(const i of ids){const it=lib[i];
+    if(it.sub!==prev&&it.sub){const g=mpGroups.push(ids.filter(j=>lib[j].sub===it.sub))-1,st=stat(mpGroups[g]);
+      h+='<div class="sh'+(st.full?' done':'')+'"><span class="shr">'+FOLDER+'<b>'+esc(it.sub)+'</b>'+MK1('data-g="'+g+'"','Mark this subfolder')+'</span><span class="shr">'+statHtml(st)+'</span></div>'}
+    prev=it.sub;h+=vidRow(i)}
+  $('mpV').innerHTML=h;queueDur(ids)}
+function mpRefresh(){const a=$('mpF').scrollTop,b=$('mpV').scrollTop;renderMP();$('mpF').scrollTop=a;$('mpV').scrollTop=b;renderLib()}
+$('mpF').addEventListener('click',e=>{const b=e.target.closest('.it.fold');if(!b)return;mpSel=b.dataset.f;renderMP();$('mpV').scrollTop=0});
+$('mpV').addEventListener('click',e=>{const g=e.target.closest('.mk1[data-g]');
+  if(g){const ids=mpGroups[+g.dataset.g],on=!stat(ids).full;for(const i of ids){if(on)store.set('pos:'+lib[i].key,-1);else store.del('pos:'+lib[i].key)}mpRefresh();return}
+  const r=e.target.closest('.it.vid');if(!r)return;const k=lib[+r.dataset.i].key;if(posOf(k)<0)store.del('pos:'+k);else store.set('pos:'+k,-1);mpRefresh()});
+$('markBtn').onclick=()=>{if(!lib.length){flash('Choose your main folder first');return}if(selFolder)mpSel=selFolder;renderMP();$('markPanel').classList.add('on')};
+$('mpDone').onclick=()=>$('markPanel').classList.remove('on');
+$('markPanel').addEventListener('click',e=>{if(e.target===$('markPanel'))$('markPanel').classList.remove('on')});
 $('setDone').onclick=()=>{readSettings();$('setsheet').classList.remove('on');flash('Settings saved');showUI()};
 $('setsheet').addEventListener('click',e=>{if(e.target===$('setsheet')){readSettings();$('setsheet').classList.remove('on')}});
 let resetT=0;
