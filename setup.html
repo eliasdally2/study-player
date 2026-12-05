@@ -24,6 +24,8 @@ textarea{width:100%;font:15px/1.4 ui-monospace,Menlo,monospace;padding:12px;bord
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:#13233a;color:var(--ink);font:600 16px/1 inherit;padding:0 16px;cursor:pointer}
 button.pri{background:var(--acc);color:#fff;border:0}
+a.btn{display:inline-flex;align-items:center;min-height:48px;border-radius:12px;padding:0 18px;font-weight:600;text-decoration:none;background:var(--acc);color:#fff}
+[hidden]{display:none!important}
 button:focus-visible{outline:3px solid var(--accL);outline-offset:2px}
 ol{padding-left:22px}li{margin:6px 0}
 .note{font-size:14px;color:var(--dim)}
@@ -33,44 +35,37 @@ ol{padding-left:22px}li{margin:6px 0}
 </head>
 <body>
 <main>
-  <h1>Set up the controller device</h1>
-  <p id="intro">Copy this URL into your Shortcut once. It keeps working as long as the player keeps this pairing.</p>
+  <h1>Controller device</h1>
   <div id="ok">
     <div class="box">
-      <p class="lab">Shortcut URL (play or pause)</p>
+      <p class="lab">Shortcut URL</p>
       <textarea id="url" rows="3" readonly></textarea>
-      <div class="row"><button class="pri" id="copy">Copy URL</button><button id="test">Send test</button></div>
-      <p id="msg" class="note"></p>
+      <div class="row"><button class="pri" id="copy">Copy URL</button></div>
     </div>
-    <ol>
-      <li>Open <b>Shortcuts</b>, tap <b>+</b>, and add the action <b>Get Contents of URL</b>.</li>
-      <li>Paste the URL into it. Leave the method as GET.</li>
-      <li>Name it "Toggle video".</li>
-      <li>Assign "Toggle video" to your trigger on this controller device, for example Settings, Apple Pencil, Squeeze, <b>Shortcut</b>.</li>
-    </ol>
     <div class="box">
       <p class="lab">Pairing code</p>
       <textarea id="code" rows="2" readonly></textarea>
       <div class="row"><button id="copyCode">Copy code</button></div>
-      <p class="note">Keep it somewhere safe, for example in Notes. If the player ever loses its pairing, paste it under Remote, then Restore.</p>
     </div>
-    <p class="note">Other commands: in the URL, replace <b>toggle</b> with play, pause, back5, fwd5, faster or slower.</p>
+    <p id="msg" class="note"></p>
+    <div class="row"><a class="btn pri" id="open" href="#">Open the controller panel</a></div>
   </div>
-  <p id="err" class="bad" hidden>This link has no valid pairing. Open Remote in the player and scan its QR code again.</p>
+  <p id="err" class="bad" hidden>This link has no valid pairing. Open Remote on the player and scan its QR code again.</p>
 </main>
 <script>
 {
 const $=id=>document.getElementById(id);
 const m=/^(studyplay-[a-z0-9]{8,64})\.([a-z0-9]{16,64})$/.exec(decodeURIComponent(location.hash.slice(1)));
-if(!m){$('ok').hidden=true;$('intro').hidden=true;$('err').hidden=false}
+if(!m){$('ok').hidden=true;$('err').hidden=false}
 else{
-  const topic=m[1],key=m[2],url=c=>'https://ntfy.sh/'+topic+'/publish?message='+c+'.'+key;
-  $('url').value=url('toggle');$('code').value=topic+'.'+key;
+  const topic=m[1],key=m[2];
+  $('url').value='https://ntfy.sh/'+topic+'/publish?message=toggle.'+key;$('code').value=topic+'.'+key;
+  try{localStorage.setItem('role','controller');localStorage.setItem('topic',topic);localStorage.setItem('key',key)}catch(e){}
+  $('open').href='./?as=controller#'+topic+'.'+key;
   const say=(t,c)=>{$('msg').textContent=t;$('msg').className='note '+(c||'')};
   async function copy(t,el){try{await navigator.clipboard.writeText(t);say('Copied.','ok')}catch(e){el.focus();el.select();say('Select the text and copy it by hand.')}}
   $('copy').onclick=()=>copy($('url').value,$('url'));
   $('copyCode').onclick=()=>copy($('code').value,$('code'));
-  $('test').onclick=()=>{say('Sending…');fetch(url('toggle')).then(r=>say(r.ok?'Sent. The video on the playback device should pause or play.':'Sending failed.',r.ok?'ok':'bad')).catch(()=>say('Sending failed. Check the internet connection.','bad'))};
 }
 }
 </script>

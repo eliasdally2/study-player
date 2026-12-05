@@ -49,8 +49,22 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 .gb svg{width:20px;height:20px;fill:#fff;flex:none}
 .gb:active{background:rgba(70,70,76,.7)}
 .gb:focus-visible,.cb:focus-visible,.pick:focus-visible{outline:3px solid var(--accL);outline-offset:2px}
-#dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--dim);margin-right:6px}
-#dot.ok{background:var(--ok)}#dot.bad{background:var(--bad)}#dot.wait{background:var(--accL)}
+[hidden]{display:none!important}
+.stat{position:relative;display:inline-grid;place-items:center;width:52px;height:52px;flex:none;border-radius:14px;background:var(--btn);border:1px solid var(--line)}
+.stat svg{width:30px;height:30px;fill:#fff}
+.sdot{position:absolute;right:-5px;bottom:-5px;width:18px;height:18px;border-radius:50%;border:3px solid var(--bar);background:#6b7280;transition:background .3s}
+.sdot.ok{background:var(--ok)}.sdot.bad{background:var(--bad)}.sdot.wait{background:var(--accL)}
+#sheet .forP,#sheet .forC{display:none}
+#sheet[data-role=player] .forP,#sheet[data-role=controller] .forC{display:block}
+.srow{display:flex;align-items:center;gap:14px;margin:16px 0}
+.srow .note{margin:0;font-size:14px}
+.card .ib{width:52px;height:52px}
+.card .ib svg{width:26px;height:26px}
+.warn{color:#ffb4a8!important}
+#newPair.sure{background:#7a1f1a;border-color:#ff5a4f}
+#chkMsg b{color:var(--ok);font-weight:600}
+#chk1.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 #mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:clamp(36px,8vw,88px)}
 .cb{position:relative;display:grid;place-items:center;width:72px;height:72px;border:0;border-radius:50%;background:var(--glass);cursor:pointer;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .cb.big{width:96px;height:96px}
@@ -158,6 +172,7 @@ details.adv .sg{border-top:0;margin-top:0}
 .card button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--btn);color:var(--ink);font:600 15px/1 var(--ff);padding:0 14px;cursor:pointer}
 .card button.pri{background:var(--accH);color:#fff;border:0}
 .note{font-size:13px;color:var(--dim)}
+.lab{margin:14px 0 0;font-weight:600;font-size:15px}
 .pair{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0}
 .pair>div:last-child{flex:1 1 220px}
 #qr{background:#fff;padding:10px;border-radius:12px;width:200px;height:200px;flex:none}
@@ -227,8 +242,7 @@ details.adv .sg{border-top:0;margin-top:0}
       <p>Pick your main study folder (subfolders included) or a single video from Files. It plays here and never leaves this playback device. A Shortcut on your controller device can pause and play it.</p>
       <div class="row" style="justify-content:center"><button class="pick" id="pickDir1">Choose folder</button><button class="pick pick2" id="pick1">Choose one video</button></div>
       <button class="cont" id="cont" hidden><span>Continue where you left off</span><b id="contName"></b><small id="contSub"></small></button>
-      <div class="row" style="justify-content:center"><button class="pick pick2" id="gear2">Remote setup</button></div>
-      <p class="note"><span class="verTxt"></span> · <a href="#" id="chk2" class="chk">Check for updates</a></p>
+      <div class="row" style="justify-content:center"><button class="pick pick2" id="gear2" hidden>Remote</button></div>
     </div>
     <div id="ui">
       <div class="scrim t"></div><div class="scrim b"></div>
@@ -258,7 +272,7 @@ details.adv .sg{border-top:0;margin-top:0}
     <div id="libScrim"></div>
     <div id="lib" aria-label="Sidebar">
       <div class="pane" id="pf">
-        <div class="ph"><button class="ib" id="remBtn" aria-label="Remote setup" title="Remote setup"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 6h6a2.5 2.5 0 0 1 2.5 2.5v12A2.5 2.5 0 0 1 15 23H9a2.5 2.5 0 0 1-2.5-2.5v-12A2.5 2.5 0 0 1 9 6zm3 2.3a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4zm-2.2 7a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm4.4 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zM9.8 18.6a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm4.4 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/><path d="M8.2 3.4a5.6 5.6 0 0 1 7.6 0l-1.1 1.1a4 4 0 0 0-5.4 0zM5.9 1.1a8.9 8.9 0 0 1 12.2 0L17 2.2a7.3 7.3 0 0 0-10 0z"/></svg></button></div>
+        <div class="ph"><button class="ib" hidden id="remBtn" aria-label="Remote setup" title="Remote setup"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 6h6a2.5 2.5 0 0 1 2.5 2.5v12A2.5 2.5 0 0 1 15 23H9a2.5 2.5 0 0 1-2.5-2.5v-12A2.5 2.5 0 0 1 9 6zm3 2.3a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4zm-2.2 7a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm4.4 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zM9.8 18.6a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm4.4 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/><path d="M8.2 3.4a5.6 5.6 0 0 1 7.6 0l-1.1 1.1a4 4 0 0 0-5.4 0zM5.9 1.1a8.9 8.9 0 0 1 12.2 0L17 2.2a7.3 7.3 0 0 0-10 0z"/></svg></button></div>
         <div id="flist" class="pl"><div class="none">No folder chosen yet.</div></div>
         <div id="libfoot"><button class="ib" id="pickDir2" aria-label="Choose folder" title="Choose folder"><svg viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg></button><button class="ib" id="setBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.3 2.9a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.3-2.9a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button></div>
       </div>
@@ -271,6 +285,9 @@ details.adv .sg{border-top:0;margin-top:0}
       <div class="card">
         <h2>Settings</h2>
         <p class="note">Saved with your pairing on this device, and included in your pairing code and player link, so they come back after a reload or restart.</p>
+        <div class="sg"><h3>Remote</h3>
+          <label>This device is<select id="roleSel"><option value="">Not chosen (Remote hidden)</option><option value="player">Player: plays the videos</option><option value="controller">Controller: sends play and pause</option></select></label>
+        </div>
         <div class="sg"><h3>Speed</h3>
           <label>Speed when a video starts<select id="s_startSpeed"><option value="last">Last used</option><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option><option>2.25</option><option>2.5</option></select></label>
           <label>− / + step<select id="s_step"><option>0.05</option><option>0.1</option><option>0.25</option><option>0.5</option></select></label>
@@ -304,25 +321,22 @@ details.adv .sg{border-top:0;margin-top:0}
     </div>
     <div id="sheet">
       <div class="card">
-        <h2>Remote setup</h2>
-        <p>This player has its own private channel and password. It ignores any command that doesn't carry the password.</p>
-        <div class="pair">
-          <div id="qr" aria-label="QR code for setting up the remote"></div>
-          <div>
-            <p><b>Set up the controller device:</b> scan this code with its Camera. It opens a setup page with your Shortcut URL ready to copy.</p>
-            <p class="note">Or copy the URL here and paste it into the Shortcut yourself.</p>
-          </div>
+        <h2>Remote</h2>
+        <div class="forP">
+          <div class="pair"><div id="qr" aria-label="QR code for the controller device"></div><div><p>Scan with the Camera on the controller device.</p></div></div>
+          <div class="srow"><span class="stat" id="pStat" role="img" aria-label="Remote status"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 6h6a2.5 2.5 0 0 1 2.5 2.5v12A2.5 2.5 0 0 1 15 23H9a2.5 2.5 0 0 1-2.5-2.5v-12A2.5 2.5 0 0 1 9 6zm3 2.3a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4zm-2.2 7a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm4.4 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zM9.8 18.6a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm4.4 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/><path d="M8.2 3.4a5.6 5.6 0 0 1 7.6 0l-1.1 1.1a4 4 0 0 0-5.4 0zM5.9 1.1a8.9 8.9 0 0 1 12.2 0L17 2.2a7.3 7.3 0 0 0-10 0z"/></svg><i class="sdot" id="dot"></i></span><p class="note" id="stt"></p></div>
+          <div class="srow"><button class="ib" id="newPair" aria-label="New channel and password"><svg viewBox="0 0 24 24"><path d="M12.65 10A6 6 0 0 0 7 6a6 6 0 1 0 5.65 8H17v4h4v-4h2v-4H12.65zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></button><p class="note" id="npTxt">New channel and password. The controller stops working until you scan the new QR code with it.</p></div>
         </div>
-        <div class="row"><input id="url" readonly aria-label="Shortcut URL"><button id="copyUrl" class="pri">Copy URL</button></div>
-        <p><b>Pairing code</b> (channel, password and your settings). It stays the same on this playback device. If Safari ever forgets it, paste it here and tap Restore, and your Shortcut keeps working.</p>
-        <div class="row"><input id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Pairing code"><button id="copyCode">Copy</button><button id="restore">Restore</button></div>
-        <p class="note">Best: tap Share, then <b>Add to Home Screen</b>, and open the player from that icon. The icon carries this pairing, so it never changes.</p>
-        <div class="row"><button id="test">Send test</button><button id="newPair">New channel and password</button></div>
-        <p class="note">Shortcut: one <b>Get Contents of URL</b> action with that URL, method GET. Then assign the shortcut to your trigger on the controller device, for example Settings, Apple Pencil, Squeeze. A new channel and password stop the old Shortcut working until you set it up again. Keep this page in front and the playback device unlocked.</p>
-        <p class="note"><span id="dot"></span><span id="stt">Connecting…</span></p>
+        <div class="forC">
+          <div class="srow"><button class="ib pri" id="test" aria-label="Test the connection to the player"><svg viewBox="0 0 24 24"><path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></svg></button><span class="stat" id="cStat" role="img" aria-label="Player status"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 3h18a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v11h18V5zm6.5 2.2 6 3.3-6 3.3zM6 20h12v2H6z"/></svg><i class="sdot" id="cdot"></i></span><p class="note" id="cstt">Tap to test. Green means the player answered.</p></div>
+          <p class="lab">Shortcut URL</p>
+          <div class="row"><input id="url" readonly aria-label="Shortcut URL"><button id="copyUrl" class="pri">Copy</button></div>
+          <p class="lab">Pairing code</p>
+          <div class="row"><input id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Pairing code"><button id="copyCode">Copy</button><button id="restore">Use</button></div>
+        </div>
         <p class="note" id="rej"></p>
-        <p class="note"><span class="verTxt"></span> · <a href="#" id="chk1" class="chk">Check for updates</a> <span id="chkMsg"></span></p>
-        <div class="row"><button id="close" class="pri">Done</button></div>
+        <div class="srow"><button class="ib" id="chk1" aria-label="Check for updates"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A8 8 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg></button><p class="note" id="chkMsg"></p></div>
+        <div class="row" style="justify-content:flex-end"><button id="close" class="pri">Done</button></div>
       </div>
     </div>
   </div>
@@ -336,6 +350,8 @@ const $=id=>document.getElementById(id);
 const v=$('v'),app=$('app');
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,x){try{localStorage.setItem(k,x)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 // ---------- personal settings, saved with the pairing ----------
+if(/[?&]as=controller/.test(location.search))store.set('role','controller');
+let role=store.get('role')||'';
 const DEF={startSpeed:'last',step:0.1,presets:'1, 1.25, 1.5, 2, 2.25, 2.5',skip:5,label:3,scrub:120,volSens:'normal',startVol:'last',startFit:'last',hide:3,theme:'blue',bgPause:true,resume:true};
 // themes follow dark-UI practice: blue-tinted dark surfaces (not pure black), one deep fill colour and one light, desaturated accent for text and the seek bar
 const THEMES={
@@ -447,7 +463,7 @@ function openLib(){if(selFolder===null&&curKey){const c=lib.find(it=>it.key===cu
 function closeLib(){$('lib').classList.remove('on');$('libScrim').classList.remove('on');showUI()}
 $('libBtn').onclick=$('libBtn2').onclick=()=>{$('lib').classList.contains('on')?closeLib():openLib()};
 $('libScrim').onclick=closeLib;
-$('remBtn').onclick=()=>{closeLib();$('sheet').classList.add('on')};
+$('remBtn').onclick=()=>{if(!role)return;closeLib();$('sheet').classList.add('on')};
 // "Continue": Safari can't reopen files by itself, so one tap opens the picker and the player then finds the last video
 let resumeWanted=false;
 const last=store.get('last');
@@ -585,7 +601,11 @@ const base=()=>location.href.split('#')[0].replace(/index\.html$/,'');
 const setupUrl=()=>base()+'setup.html#'+topic+'.'+key;
 function showTopic(){$('url').value=cmdUrl('toggle');$('code').value=fullCode();try{const q=qrcode(0,'M');q.addData(setupUrl());q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){$('qr').textContent='QR code unavailable'}}
 showTopic();
-function status(c,t){$('dot').className=c;$('stt').textContent=t}
+let conn='wait',gotCmd=false;
+function status(c){conn=c;paintStat()}
+function paintStat(){$('dot').className='sdot '+(conn==='bad'?'bad':gotCmd?'ok':conn==='wait'?'wait':'');
+  $('pStat').setAttribute('aria-label',conn==='bad'?'Remote offline':gotCmd?'Remote working':'Waiting for a command');
+  $('stt').textContent=conn==='bad'?'Offline. Reconnecting…':gotCmd?'':'Trigger your Shortcut to test it.'}
 // warm connection: WebSocket to ntfy, a watchdog that notices a silent (stale) link within a minute,
 // instant reconnect on return/online, and a catch-up of commands sent during a reconnect (older than 15 s are ignored)
 let lastId='',lastSeen=0,retryN=0;const seen=new Set();const startedAt=Date.now();
@@ -594,7 +614,7 @@ function onMsg(m){lastSeen=Date.now();if(!m||m.event!=='message')return;
   const age=Date.now()-(m.time||0)*1000;if(age>15000)return;
   const msg=String(m.message||'').trim();
   if(/^claim-/i.test(msg)&&(m.time||0)*1000<startedAt-2000)return;
-  status('ok','Remote ready');check(msg)}
+  status('ok');check(msg)}
 function opened(){retryN=0;lastSeen=Date.now();status('ok','Remote ready');if(active&&document.visibilityState==='visible')claim()}
 function retry(){clearTimeout(retryT);status('bad','Offline, retrying');retryT=setTimeout(connect,Math.min(5000,500*2**retryN++))}
 function connect(){
@@ -626,12 +646,14 @@ function check(msg){const i=msg.lastIndexOf('.');const c=i>0?msg.slice(0,i).toLo
   rejected++;$('rej').textContent='Ignored '+rejected+' command'+(rejected>1?'s':'')+' without the right password since this page opened.';flash('Ignored a command without the password')}
 // ---- one active player: the newest one to open, come to the front or be tapped takes over ----
 const me=randKey(10);let active=true,lastClaim=0;
-function claim(){active=true;$('standby').classList.remove('on');if(Date.now()-lastClaim<1500)return;lastClaim=Date.now();fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'claim-'+me+'.'+key}).catch(()=>{})}
+function claim(){if(role==='controller')return;active=true;$('standby').classList.remove('on');if(Date.now()-lastClaim<1500)return;lastClaim=Date.now();fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'claim-'+me+'.'+key}).catch(()=>{})}
 function standby(){active=false;v.pause();$('standby').classList.add('on')}
 $('useHere').onclick=()=>{claim();showUI()};
 function cmd(c){
+  if(role==='controller'){if(c.startsWith('pong-')&&c.slice(5)===pingId){pingId='';clearTimeout(pingT);$('cdot').className='sdot ok';$('cstt').textContent='';flash('The player answered')}return}
   if(c.startsWith('claim-')){if(c.slice(6)!==me)standby();return}
-  if(!active)return;
+  if(!active||c.startsWith('pong-'))return;
+  if(c.startsWith('ping-')){fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'pong-'+c.slice(5)+'.'+key}).catch(()=>{});gotCmd=true;paintStat();flash('Test from the controller received');return}
   if(c==='toggle'||c==='playpause')toggle();
   else if(c==='play')play();
   else if(c==='pause')v.pause();
@@ -640,6 +662,7 @@ function cmd(c){
   else if(c==='faster')setRate(rate+0.1);
   else if(c==='slower')setRate(rate-0.1);
   else return;
+  gotCmd=true;paintStat();
   flash('Remote: '+c);
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){connect();if(active)claim();if(!v.paused)wake(true)}else if(S.bgPause){v.pause()}});
@@ -655,13 +678,18 @@ connect();
 $('close').onclick=()=>$('sheet').classList.remove('on');
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').classList.remove('on')});
 let confirmT=0;
-$('newPair').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to confirm';clearTimeout(confirmT);confirmT=setTimeout(()=>{delete b.dataset.sure;b.textContent='New channel and password'},4000);return}
-  delete b.dataset.sure;b.textContent='New channel and password';topic=randTopic();key=randKey(24);store.set('topic',topic);store.set('key',key);saveSettings(true);markUrl();showTopic();connect();flash('New pairing: set up your Shortcut again')};
+const NPT='New channel and password. The controller stops working until you scan the new QR code with it.';
+function npReset(){const b=$('newPair');delete b.dataset.sure;b.classList.remove('sure');$('npTxt').textContent=NPT;$('npTxt').classList.remove('warn')}
+$('newPair').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.classList.add('sure');$('npTxt').textContent='Tap again to confirm. Your current controller will need to scan the new QR code.';$('npTxt').classList.add('warn');clearTimeout(confirmT);confirmT=setTimeout(npReset,5000);return}
+  clearTimeout(confirmT);npReset();gotCmd=false;paintStat();topic=randTopic();key=randKey(24);store.set('topic',topic);store.set('key',key);saveSettings(true);markUrl();showTopic();connect();flash('New pairing: set up your Shortcut again')};
 $('restore').onclick=()=>{const t=$('code').value;if(t.trim()===fullCode()){flash('Already using this pairing');return}if(adopt(t,true)){markUrl();showTopic();connect();applyAll();flash('Pairing and settings restored')}else flash('That pairing code is not valid')};
 $('copyCode').onclick=e=>copy(fullCode(),e.currentTarget);
 async function copy(t,b){try{await navigator.clipboard.writeText(t);const o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1200)}catch(e){$('url').select();flash('Select and copy by hand')}}
 $('copyUrl').onclick=e=>copy(cmdUrl('toggle'),e.currentTarget);
-$('test').onclick=()=>{fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'toggle.'+key}).then(r=>flash(r.ok?'Test sent':'Test failed')).catch(()=>flash('Test failed'))};
+let pingId='',pingT=0;
+$('test').onclick=()=>{pingId=randKey(8);$('cdot').className='sdot wait';$('cstt').textContent='Waiting for the player…';clearTimeout(pingT);
+  pingT=setTimeout(()=>{if(!pingId)return;pingId='';$('cdot').className='sdot bad';$('cstt').textContent='No answer. Open the player on the playback device and keep it in front.'},8000);
+  fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'ping-'+pingId+'.'+key}).catch(()=>{clearTimeout(pingT);pingId='';$('cdot').className='sdot bad';$('cstt').textContent='Could not send. Check the internet connection.'})};
 
 
 // ---------- controls auto-hide after 3 s ----------
@@ -675,19 +703,37 @@ $('ui').addEventListener('pointerdown',e=>{if(e.target.closest('button,input'))s
 $('lib').addEventListener('pointerdown',showUI,true);
 document.addEventListener('keydown',showUI,true);
 $('close').addEventListener('click',showUI);
-$('gear2').onclick=()=>$('sheet').classList.add('on');
+$('gear2').onclick=()=>{if(role)$('sheet').classList.add('on')};
+function setRole(r){role=r;if(r)store.set('role',r);else store.del('role');$('sheet').dataset.role=r;$('remBtn').hidden=$('gear2').hidden=!r;
+  if(!r)$('sheet').classList.remove('on');if(r==='controller'){active=false;$('standby').classList.remove('on')}else if(!active){active=true;claim()}}
+$('roleSel').onchange=e=>setRole(e.target.value);
+setRole(role);paintStat();
+if(role==='controller'&&/[?&]as=controller/.test(location.search))setTimeout(()=>$('sheet').classList.add('on'),300);
 showUI();
 
 // ---------- auto-update: checks version.json; reloads by itself when no video is loaded ----------
-const VERSION='2026-12-05.6';let newVer='';
+const VERSION='2026-12-05.7';let newVer='';
 function doUpdate(){store.set('updated','1');location.replace(location.pathname+'?v='+encodeURIComponent(newVer)+location.hash)}
-async function checkUpdate(manual){const say=t=>{if(manual){$('chkMsg').textContent=t;flash(t)}};try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok){say('Could not check right now');return}const j=await r.json();const nv=String(j.v||'');
-  if(!nv||nv===VERSION){say('You have the latest version');return}newVer=nv;say('Update found: '+nv+(v.src?'. Tap Update ready at the top.':'. Updating…'));
-  if(!v.src&&store.get('triedVer')!==nv){store.set('triedVer',nv);doUpdate()}else $('updBtn').hidden=false}catch(e){}}
+const when=t=>{const d=new Date(+t),n=new Date(),hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'at '+hm:d.toLocaleDateString([],{day:'numeric',month:'short'})+', '+hm};
+let showVer=false,latest=false,updState='';
+function paintUpd(){const u=store.get('updatedAt'),c=store.get('checkedAt');const parts=[];
+  if(updState)parts.push(esc(updState));
+  else{if(u)parts.push('Updated '+when(u));if(c)parts.push('Last checked '+when(c));if(latest)parts.push('<b>You have the latest version</b>')}
+  if(showVer)parts.push('Version '+VERSION);
+  $('chkMsg').innerHTML=parts.join(' · ')}
+let lastLblTap=0;$('chkMsg').addEventListener('click',()=>{const n=Date.now();if(n-lastLblTap<400){showVer=!showVer;paintUpd();lastLblTap=0}else lastLblTap=n});
+async function checkUpdate(manual){if(manual)$('chk1').classList.add('spin');
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok){if(manual){updState='Could not check right now';paintUpd()}return}const j=await r.json();const nv=String(j.v||'');
+    store.set('checkedAt',Date.now());
+    if(!nv||nv===VERSION){latest=true;updState='';paintUpd();return}
+    newVer=nv;latest=false;updState=v.src?'Update found. Tap Update ready at the top.':'Update found. Updating…';paintUpd();if(manual)flash(updState);
+    if(!v.src&&store.get('triedVer')!==nv){store.set('triedVer',nv);doUpdate()}else $('updBtn').hidden=false}
+  catch(e){if(manual){updState='Could not check right now';paintUpd()}}
+  finally{if(manual)setTimeout(()=>$('chk1').classList.remove('spin'),400)}}
 $('updBtn').onclick=()=>{if(newVer)doUpdate()};
-document.querySelectorAll('.verTxt').forEach(e=>e.textContent='Version '+VERSION);
-document.querySelectorAll('.chk').forEach(a=>a.onclick=e=>{e.preventDefault();store.set('triedVer','');checkUpdate(true)});
-const wasUpd=!!store.get('updated');if(wasUpd){try{localStorage.removeItem('updated')}catch(e){}setTimeout(()=>flash('Player updated'),600)}
+$('chk1').onclick=()=>{store.set('triedVer','');updState='';checkUpdate(true)};
+const wasUpd=!!store.get('updated');if(wasUpd){try{localStorage.removeItem('updated')}catch(e){}store.set('updatedAt',Date.now());setTimeout(()=>flash('Player updated'),600)}
+paintUpd();
 checkUpdate();
 setInterval(()=>{if(document.visibilityState==='visible')checkUpdate()},10*60*1000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
@@ -718,7 +764,7 @@ function applyAll(){applyTheme();skipLabels();setRate(rate);fillSettings();rende
 function readSettings(){for(const k of SKEYS){const el=$('s_'+k);if(!el)continue;let x=el.type==='checkbox'?el.checked:el.value;if(typeof DEF[k]==='number')x=parseFloat(x)||DEF[k];S[k]=x}
   if(!presetList().length)S.presets=DEF.presets;applyAll();saveSettings(true)}
 document.querySelectorAll('#setsheet .sg select,#setsheet .sg input:not(#marks input)').forEach(el=>el.addEventListener('change',readSettings));
-$('setBtn').onclick=()=>{fillSettings();renderOpts();renderMarks();$('adv').open=false;$('setsheet').classList.add('on');closeLib()};
+$('setBtn').onclick=()=>{$('roleSel').value=role;fillSettings();renderOpts();renderMarks();$('adv').open=false;$('setsheet').classList.add('on');closeLib()};
 // ---- watched marks: folders > subfolders > videos, ticked = watched ----
 let mkGroups=[];
 function renderMarks(){if(!lib.length){$('marks').innerHTML='<div class="none">Choose your main folder first (folder button in the sidebar), then mark videos here.</div>';return}
