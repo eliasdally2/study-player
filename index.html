@@ -102,6 +102,11 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 #standby.on{display:grid}
 #standby h2{margin:0 0 8px;font-size:28px}
 #standby p{margin:0 auto 18px;max-width:28em;color:#c9d6e4}
+.cont{justify-self:center;display:grid;gap:4px;text-align:left;min-width:min(420px,90vw);max-width:90vw;padding:16px 20px;border-radius:16px;border:1.5px solid var(--accL);background:#06223f;color:#fff;cursor:pointer;font:16px/1.3 var(--ff)}
+.cont[hidden]{display:none}
+.cont span{font-size:13px;color:var(--accL);font-weight:600}
+.cont b{font-size:19px;overflow-wrap:anywhere}
+.cont small{color:#b9cde3;font-size:14px}
 /* ---- remote sheet ---- */
 #sheet{position:absolute;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:6}
 #sheet.on{display:flex}
@@ -161,7 +166,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
       <h1>Study Player</h1>
       <p>Pick your main study folder (subfolders included) or a single video from Files. It plays here and never leaves this playback device. A Shortcut on your controller device can pause and play it.</p>
       <div class="row" style="justify-content:center"><button class="pick" id="pickDir1">Choose folder</button><button class="pick pick2" id="pick1">Choose one video</button></div>
-      <p class="note" id="lastname"></p>
+      <button class="cont" id="cont" hidden><span>Continue where you left off</span><b id="contName"></b><small id="contSub"></small></button>
       <div class="row" style="justify-content:center"><button class="pick pick2" id="gear2">Remote setup</button></div>
     </div>
     <div id="ui">
@@ -252,12 +257,15 @@ function pick(){$('file').value='';$('file').click()}
 function pickDir(){$('dir').value='';$('dir').click()}
 $('pick1').onclick=pick;$('pickDir1').onclick=pickDir;$('pickDir2').onclick=pickDir;
 $('file').onchange=()=>{const f=$('file').files[0];if(f)load(f,f.name)};
+$('dir').addEventListener('cancel',()=>{resumeWanted=false});
 $('dir').onchange=()=>{
   const fs=[...$('dir').files].filter(f=>VID.test(f.name)||/^video\//.test(f.type));
   if(!fs.length){flash('No videos found in that folder');return}
   lib=fs.map(f=>{const path=f.webkitRelativePath||f.name,parts=path.split('/');parts.shift();const name=parts.pop()||f.name;return{f,key:path,name,top:parts[0]||MAIN,sub:parts.slice(1).join(' / '),rel:parts.slice(1).concat(name).join('/')}});
   lib.sort((a,b)=>natural(a.top,b.top)||natural(a.sub,b.sub)||natural(a.name,b.name));
-  selFolder=null;openLib();
+  selFolder=null;
+  if(resumeWanted){resumeWanted=false;const it=findLast();if(it){selFolder=it.top;load(it.f,it.key);return}flash('Last video not found in that folder')}
+  openLib();
 };
 function load(f,key){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);curKey=key;v.src=url;v.playbackRate=rate;$('empty').style.display='none';app.classList.add('has');$('title').textContent=f.name.replace(/\.[^.]+$/,'');store.set('last',key);v.play().catch(()=>{});renderLib();showUI()}
 function posOf(k){const x=parseFloat(store.get('pos:'+k));return isNaN(x)?0:x}
@@ -290,7 +298,15 @@ $('q').addEventListener('input',renderLib);
 function openLib(){if(selFolder===null&&curKey){const c=lib.find(it=>it.key===curKey);if(c)selFolder=c.top}renderLib();$('lib').classList.add('on');showUI()}
 function closeLib(){$('lib').classList.remove('on');showUI()}
 $('libBtn').onclick=()=>{if(!lib.length){pickDir();return}$('lib').classList.contains('on')?closeLib():openLib()};$('libClose').onclick=closeLib;
-const last=store.get('last');if(last)$('lastname').textContent='Last time: '+last;
+// "Continue": Safari can't reopen files by itself, so one tap opens the picker and the player then finds the last video
+let resumeWanted=false;
+const last=store.get('last');
+function findLast(){if(!last)return null;const rel=k=>k.split('/').slice(1).join('/'),base=k=>k.split('/').pop();
+  return lib.find(it=>it.key===last)||lib.find(it=>rel(it.key)&&rel(it.key)===rel(last))||lib.find(it=>base(it.key)===base(last))}
+if(last){const parts=last.split('/'),name=parts.pop().replace(/\.[^.]+$/,''),p=posOf(last);
+  $('contName').textContent=name;$('contSub').textContent=(parts.slice(1).join(' / ')||parts[0]||'')+(p>0?' · at '+fmt(p):p<0?' · watched':'');
+  $('cont').hidden=false;
+  $('cont').onclick=()=>{if(last.includes('/')){resumeWanted=true;pickDir()}else pick()}}
 // remember where you stopped in each video
 let saveT=0;
 v.addEventListener('loadedmetadata',()=>{v.playbackRate=rate;const p=posOf(curKey);if(p>5&&v.duration&&p<v.duration-5){v.currentTime=p;flash('Resumed at '+fmt(p))}});
@@ -512,7 +528,7 @@ $('gear2').onclick=()=>$('sheet').classList.add('on');
 showUI();
 
 // ---------- auto-update: checks version.json; reloads by itself when no video is loaded ----------
-const VERSION='2026-12-05.1';let newVer='';
+const VERSION='2026-12-05.2';let newVer='';
 function doUpdate(){store.set('updated','1');location.replace(location.pathname+'?v='+encodeURIComponent(newVer)+location.hash)}
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const nv=String(j.v||'');
   if(!nv||nv===VERSION)return;newVer=nv;
