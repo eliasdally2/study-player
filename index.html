@@ -97,6 +97,10 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 #fitPanel button small{font-weight:400;font-size:12px;color:#b9cde3;text-align:center}
 #fitPanel svg{width:104px;height:72px;display:block}
 
+#standby{position:absolute;inset:0;z-index:7;display:none;place-items:center;text-align:center;padding:24px;background:rgba(0,8,20,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#standby.on{display:grid}
+#standby h2{margin:0 0 8px;font-size:28px}
+#standby p{margin:0 auto 18px;max-width:28em;color:#c9d6e4}
 /* ---- remote sheet ---- */
 #sheet{position:absolute;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:6}
 #sheet.on{display:flex}
@@ -181,6 +185,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
       </div>
     </div>
     <div id="fitPanel" aria-label="Picture size options"></div>
+    <div id="standby" role="dialog" aria-label="Player active elsewhere"><div><h2>Playing in another window</h2><p>Only one player follows the remote at a time. Another window took over, so this one is paused.</p><button class="pick" id="useHere">Use the player here</button></div></div>
     <div id="flash"></div>
     <div id="lib" aria-label="Video library">
       <div class="pane" id="pf">
@@ -416,7 +421,7 @@ function connect(){
   if(!window.EventSource){status('bad','No remote support');return}
   status('wait','Connecting…');
   try{es=new EventSource('https://ntfy.sh/'+encodeURIComponent(topic)+'/sse')}catch(e){status('bad','Remote blocked');retryT=setTimeout(connect,5000);return}
-  es.addEventListener('open',()=>status('ok','Remote ready'));
+  es.addEventListener('open',()=>{status('ok','Remote ready');if(active&&document.visibilityState==='visible')claim()});
   es.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.event&&m.event!=='message')return;status('ok','Remote ready');check(String(m.message||'').trim())};
   es.onerror=()=>{if(es&&es.readyState===2){status('bad','Offline, retrying');retryT=setTimeout(connect,3000)}else status('wait','Reconnecting…')};
 }
@@ -425,7 +430,14 @@ function same(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.l
 function check(msg){const i=msg.lastIndexOf('.');const c=i>0?msg.slice(0,i).toLowerCase():'',k=i>0?msg.slice(i+1):'';
   if(same(k,key)){cmd(c);return}
   rejected++;$('rej').textContent='Ignored '+rejected+' command'+(rejected>1?'s':'')+' without the right password since this page opened.';flash('Ignored a command without the password')}
+// ---- one active player: the newest one to open, come to the front or be tapped takes over ----
+const me=randKey(10);let active=true,lastClaim=0;
+function claim(){active=true;$('standby').classList.remove('on');if(Date.now()-lastClaim<1500)return;lastClaim=Date.now();fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'claim-'+me+'.'+key}).catch(()=>{})}
+function standby(){active=false;v.pause();$('standby').classList.add('on')}
+$('useHere').onclick=()=>{claim();showUI()};
 function cmd(c){
+  if(c.startsWith('claim-')){if(c.slice(6)!==me)standby();return}
+  if(!active)return;
   if(c==='toggle'||c==='playpause')toggle();
   else if(c==='play')play();
   else if(c==='pause')v.pause();
@@ -436,7 +448,8 @@ function cmd(c){
   else return;
   flash('Remote: '+c);
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){connect();if(!v.paused)wake(true)}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){connect();if(active)claim();if(!v.paused)wake(true)}else{v.pause()}});
+window.addEventListener('pagehide',()=>v.pause());
 window.addEventListener('pageshow',e=>{if(e.persisted)connect()});
 window.addEventListener('online',connect);
 setInterval(()=>{if(!es||es.readyState===2)connect()},15000);
