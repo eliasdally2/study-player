@@ -418,9 +418,9 @@ showTopic();
 function status(c,t){$('dot').className=c;$('stt').textContent=t}
 // warm connection: WebSocket to ntfy, a watchdog that notices a silent (stale) link within a minute,
 // instant reconnect on return/online, and a catch-up of commands sent during a reconnect (older than 15 s are ignored)
-let lastId='',lastSeen=0,retryN=0;const startedAt=Date.now();
+let lastId='',lastSeen=0,retryN=0;const seen=new Set();const startedAt=Date.now();
 function onMsg(m){lastSeen=Date.now();if(!m||m.event!=='message')return;
-  if(m.id)lastId=m.id;
+  if(m.id){if(seen.has(m.id))return;seen.add(m.id);if(seen.size>300)seen.delete(seen.values().next().value);lastId=m.id}
   const age=Date.now()-(m.time||0)*1000;if(age>15000)return;
   const msg=String(m.message||'').trim();
   if(/^claim-/i.test(msg)&&(m.time||0)*1000<startedAt-2000)return;
