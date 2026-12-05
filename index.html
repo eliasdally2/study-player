@@ -74,13 +74,28 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 #presets.on{display:flex}
 #presets button{min-height:40px;min-width:56px;padding:0 12px;border-radius:20px;border:1px solid rgba(127,179,230,.35);background:rgba(0,59,115,.55);color:#fff;font:600 16px/1 var(--ff);cursor:pointer;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 #presets button.on{background:var(--accL);color:#00213f;border-color:var(--accL)}
-#flash{position:absolute;top:22%;left:50%;transform:translateX(-50%);background:rgba(20,20,22,.78);padding:9px 18px;border-radius:20px;font-size:16px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:4;white-space:nowrap}
+#flash{position:absolute;top:22%;left:50%;transform:translateX(-50%);background:rgba(0,12,28,.85);border:1.5px solid rgba(127,179,230,.7);color:#fff;font-weight:600;padding:9px 18px;border-radius:20px;font-size:16px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:4;white-space:nowrap}
 #flash.on{opacity:1}
+/* gesture feedback: dark pill + white text + outline, readable on any picture */
 .ripple{position:absolute;top:0;bottom:0;width:38%;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .35s;z-index:2}
-.ripple.l{left:0;border-radius:0 50% 50% 0;background:radial-gradient(circle at 30% 50%,rgba(255,255,255,.16),rgba(255,255,255,0) 70%)}
-.ripple.r{right:0;border-radius:50% 0 0 50%;background:radial-gradient(circle at 70% 50%,rgba(255,255,255,.16),rgba(255,255,255,0) 70%)}
-.ripple span{font:700 20px/1 var(--ff);text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.ripple.l{left:0}.ripple.r{right:0}
+.hudpill{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:28px;background:rgba(0,12,28,.82);border:1.5px solid rgba(127,179,230,.7);box-shadow:0 4px 24px rgba(0,0,0,.6);color:#fff;font:700 22px/1 var(--ff);font-variant-numeric:tabular-nums;white-space:nowrap;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.hudpill svg{width:22px;height:22px;fill:#fff}
 .ripple.on{opacity:1;transition:none}
+#hud{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;opacity:0;transition:opacity .3s}
+#hud.on{opacity:1;transition:none}
+#hud small{font-weight:500;font-size:16px;color:#cfe2f5}
+#vol{position:absolute;right:max(28px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:4;pointer-events:none;opacity:0;transition:opacity .3s;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 12px;border-radius:24px;background:rgba(0,12,28,.82);border:1.5px solid rgba(127,179,230,.7);color:#fff;font:700 16px/1 var(--ff)}
+#vol.on{opacity:1;transition:none}
+#vol .track{width:8px;height:150px;border-radius:4px;background:rgba(255,255,255,.25);position:relative;overflow:hidden}
+#vol .fillv{position:absolute;left:0;right:0;bottom:0;background:var(--accL)}
+#vol svg{width:22px;height:22px;fill:#fff}
+#fitPanel{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 108px);z-index:5;display:none;gap:10px;padding:12px;border-radius:20px;background:rgba(6,18,34,.94);border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.6);flex-wrap:wrap;max-width:calc(100% - 36px);justify-content:center}
+#fitPanel.on{display:flex}
+#fitPanel button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;border-radius:14px;border:1.5px solid transparent;background:#0f1d30;color:#fff;font:600 15px/1.2 var(--ff);cursor:pointer;width:128px}
+#fitPanel button.on{border-color:var(--accL);background:#06305a}
+#fitPanel button small{font-weight:400;font-size:12px;color:#b9cde3;text-align:center}
+#fitPanel svg{width:104px;height:72px;display:block}
 
 /* ---- remote sheet ---- */
 #sheet{position:absolute;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:6}
@@ -125,7 +140,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 .pl .none{padding:20px 16px;color:var(--dim);font-size:17px}
 @media(max-width:760px){#pv{position:absolute;left:0;top:0;bottom:0}}
 @media(max-width:600px){#mid{gap:28px}.cb{width:60px;height:60px}.cb.big{width:80px;height:80px}#title{display:none}}
-@media(prefers-reduced-motion:reduce){#ui,#flash,#lib,video,.ripple{transition:none}}
+@media(prefers-reduced-motion:reduce){#ui,#flash,#lib,video,.ripple,#hud,#vol{transition:none}}
 </style>
 </head>
 <body>
@@ -133,8 +148,10 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
   <div id="stage">
     <video id="v" playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
     <div id="touch"></div>
-    <div class="ripple l" id="rl"><span>« 5 s</span></div>
-    <div class="ripple r" id="rr"><span>5 s »</span></div>
+    <div class="ripple l" id="rl"><span class="hudpill"><svg viewBox="0 0 24 24"><path d="M11 6v12l-8.5-6zm9.5 0v12L12 12z"/></svg><b id="rlt">5 s</b></span></div>
+    <div class="ripple r" id="rr"><span class="hudpill"><b id="rrt">5 s</b><svg viewBox="0 0 24 24"><path d="M13 6v12l8.5-6zM3.5 6v12L12 12z"/></svg></span></div>
+    <div id="hud"><span class="hudpill"><b id="hudt"></b><small id="huds"></small></span></div>
+    <div id="vol"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg><div class="track"><div class="fillv" id="volf"></div></div><span id="volt">100%</span></div>
     <div id="empty">
       <h1>Study Player</h1>
       <p>Pick your main study folder (subfolders included) or a single video from Files. It plays here and never leaves this playback device. A Shortcut on your controller device can pause and play it.</p>
@@ -163,6 +180,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
         </div>
       </div>
     </div>
+    <div id="fitPanel" aria-label="Picture size options"></div>
     <div id="flash"></div>
     <div id="lib" aria-label="Video library">
       <div class="pane" id="pf">
@@ -211,7 +229,7 @@ const ICON_PLAY='<path d="M8 5v14l11-7z"/>',ICON_PAUSE='<path d="M6 5h4v14H6zM14
 const FOLDER='<svg viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
 let url=null,flashT=0,es=null,retryT=0,lock=null;
 const fmt=s=>{s=Math.floor(Math.max(0,s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
-function flash(t){const f=$('flash');f.textContent=t;f.classList.add('on');clearTimeout(flashT);flashT=setTimeout(()=>f.classList.remove('on'),1200)}
+function flash(t){const f=$('flash');f.textContent=t;f.classList.add('on');clearTimeout(flashT);flashT=setTimeout(()=>f.classList.remove('on'),2000)}
 
 // ---------- full screen: entered automatically on your taps ----------
 const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
@@ -300,25 +318,74 @@ $('seek').addEventListener('change',()=>{dragging=false;showUI()});
 const FITS=[['fit','Fit'],['fill','Fill'],['stretch','Stretch'],['zoom','Zoom']];
 function setFit(m,quiet){const f=FITS.find(x=>x[0]===m)||FITS[0];app.dataset.fit=f[0];$('fitName').textContent=f[1];store.set('fit',f[0]);if(!quiet)flash(f[1]==='Fill'?'Fill screen (edges cropped)':f[1]==='Zoom'?'Zoom in':f[1]==='Stretch'?'Stretch to screen':'Fit whole picture')}
 setFit(store.get('fit')||'fit',true);
-$('fitBtn').onclick=()=>{const i=FITS.findIndex(x=>x[0]===app.dataset.fit);setFit(FITS[(i+1)%FITS.length][0])};
+const FITDESC={fit:'Whole picture, black bars',fill:'Fills screen, edges cropped',stretch:'Fills screen, picture stretched',zoom:'Closer, more cropped'};
+const PICT='<rect width="160" height="90" fill="#3d7fc4"/><rect y="55" width="160" height="35" fill="#2d6a3a"/><circle cx="118" cy="28" r="14" fill="#ffd34d"/><path d="M0 70 L45 28 L80 62 L105 42 L160 80 V90 H0z" fill="#1f4d2b"/><rect x="2" y="2" width="156" height="86" fill="none" stroke="#fff" stroke-width="3"/>';
+function fitSvg(m){const W=100,H=70;let inner;
+  if(m==='fit')inner='<svg x="0" y="0" width="'+W+'" height="'+H+'" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet">'+PICT+'</svg>';
+  else if(m==='fill')inner='<svg x="0" y="0" width="'+W+'" height="'+H+'" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice">'+PICT+'</svg>';
+  else if(m==='stretch')inner='<svg x="0" y="0" width="'+W+'" height="'+H+'" viewBox="0 0 160 90" preserveAspectRatio="none">'+PICT+'</svg>';
+  else inner='<svg x="'+(-W*.125)+'" y="'+(-H*.125)+'" width="'+W*1.25+'" height="'+H*1.25+'" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice">'+PICT+'</svg>';
+  return '<svg viewBox="-2 -2 104 74"><rect x="-1" y="-1" width="102" height="72" rx="6" fill="#000" stroke="#7fb3e6" stroke-width="2"/><svg x="0" y="0" width="100" height="70" overflow="hidden">'+inner+'</svg></svg>'}
+function renderFitPanel(){$('fitPanel').innerHTML=FITS.map(([k,n])=>'<button data-m="'+k+'"'+(app.dataset.fit===k?' class="on"':'')+'>'+fitSvg(k)+n+'<small>'+FITDESC[k]+'</small></button>').join('')}
+function fitPanel(on){if(on)renderFitPanel();$('fitPanel').classList.toggle('on',on);showUI()}
+$('fitPanel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setFit(b.dataset.m);fitPanel(false)});
+let lpT=0,lpFired=false;
+$('fitBtn').addEventListener('pointerdown',()=>{lpFired=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpFired=true;fitPanel(true)},500)});
+['pointerup','pointerleave','pointercancel'].forEach(n=>$('fitBtn').addEventListener(n,()=>clearTimeout(lpT)));
+$('fitBtn').addEventListener('contextmenu',e=>e.preventDefault());
+$('fitBtn').onclick=()=>{if(lpFired){lpFired=false;return}if($('fitPanel').classList.contains('on')){fitPanel(false);return}const i=FITS.findIndex(x=>x[0]===app.dataset.fit);setFit(FITS[(i+1)%FITS.length][0])};
 
 // ---------- touch: tap shows/hides controls, double-tap sides skip, pinch fills/fits ----------
-const tz=$('touch');let tapT=0,lastTap=0,lastX=0,pinch=null,moved=false,rippleT=0;
-function ripple(side){const el=$(side<0?'rl':'rr');el.classList.add('on');clearTimeout(rippleT);rippleT=setTimeout(()=>{$('rl').classList.remove('on');$('rr').classList.remove('on')},450)}
+const tz=$('touch');let tapT=0,lastTap=0,lastX=0,pinch=null,rippleT=0,swipe=null,noClickUntil=0,skipSum=0,skipSide=0;
+const HOLD=3000;
+function ripple(side,secs){const el=$(side<0?'rl':'rr');$(side<0?'rr':'rl').classList.remove('on');$(side<0?'rlt':'rrt').textContent=secs+' s';el.classList.add('on');clearTimeout(rippleT);rippleT=setTimeout(()=>{$('rl').classList.remove('on');$('rr').classList.remove('on');skipSum=0},HOLD)}
 function zone(x){const w=tz.clientWidth;return x<w*0.35?-1:x>w*0.65?1:0}
-const sg=$('stage'),inPanel=e=>e.target.closest&&e.target.closest('#lib,#sheet');
-sg.addEventListener('touchstart',e=>{if(inPanel(e))return;if(e.touches.length===2){const[a,b]=e.touches;pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),done:false};clearTimeout(tapT)}else moved=false},{passive:false});
-sg.addEventListener('touchmove',e=>{if(inPanel(e))return;if(e.target===tz||pinch)e.preventDefault();moved=true;if(pinch&&e.touches.length===2&&!pinch.done){const[a,b]=e.touches;const r=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/pinch.d;if(r>1.18){pinch.done=true;if(app.dataset.fit==='fit')setFit('fill')}else if(r<0.85){pinch.done=true;if(app.dataset.fit!=='fit')setFit('fit')}}},{passive:false});
-sg.addEventListener('touchend',e=>{if(pinch){if(e.touches.length===0)setTimeout(()=>{pinch=null},50);e.preventDefault();return}});
+let hudT=0;function hud(t,sub){$('hudt').textContent=t;$('huds').textContent=sub||'';$('hud').classList.add('on');clearTimeout(hudT);hudT=setTimeout(()=>$('hud').classList.remove('on'),HOLD)}
+
+// volume: iPad Safari ignores video.volume, so the sound goes through a Web Audio gain (0-100% of the device volume)
+let actx=null,gain=null,vol=Math.min(1,Math.max(0,parseFloat(store.get('vol'))));if(isNaN(vol))vol=1;
+function audioOn(){if(actx){if(actx.state!=='running')actx.resume().catch(()=>{});return}
+  if(vol>=0.999)return;
+  try{const C=window.AudioContext||window.webkitAudioContext;actx=new C();const src=actx.createMediaElementSource(v);gain=actx.createGain();gain.gain.value=vol;src.connect(gain).connect(actx.destination);actx.resume().catch(()=>{})}catch(e){actx=null}}
+function setVol(x,show){vol=Math.min(1,Math.max(0,x));store.set('vol',vol);v.volume=vol;if(!actx&&vol<0.999)audioOn();if(gain)gain.gain.value=vol;
+  $('volf').style.height=Math.round(vol*100)+'%';$('volt').textContent=Math.round(vol*100)+'%';if(show){$('vol').classList.add('on');clearTimeout(setVol.t);setVol.t=setTimeout(()=>$('vol').classList.remove('on'),1500)}}
+setVol(vol,false);
+v.addEventListener('play',()=>{if(actx&&actx.state!=='running')actx.resume().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&actx)actx.resume().catch(()=>{})});
+
+const sg=$('stage'),inPanel=e=>e.target.closest&&e.target.closest('#lib,#sheet,#fitPanel');
+sg.addEventListener('touchstart',e=>{if(inPanel(e))return;
+  if(e.touches.length===2){const[a,b]=e.touches;pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),done:false};swipe=null;clearTimeout(tapT);return}
+  if(e.target!==tz||!v.src)return;
+  if(actx)actx.resume().catch(()=>{});
+  const t=e.touches[0];swipe={x:t.clientX,y:t.clientY,axis:null,t0:v.currentTime,v0:vol,right:t.clientX>tz.clientWidth/2,target:null}},{passive:false});
+sg.addEventListener('touchmove',e=>{if(inPanel(e))return;if(e.target===tz||pinch)e.preventDefault();
+  if(pinch&&e.touches.length===2&&!pinch.done){const[a,b]=e.touches;const r=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/pinch.d;if(r>1.18){pinch.done=true;if(app.dataset.fit==='fit')setFit('fill')}else if(r<0.85){pinch.done=true;if(app.dataset.fit!=='fit')setFit('fit')}return}
+  if(!swipe||e.touches.length!==1)return;
+  const t=e.touches[0],dx=t.clientX-swipe.x,dy=t.clientY-swipe.y;
+  if(!swipe.axis){if(Math.hypot(dx,dy)<14)return;swipe.axis=Math.abs(dx)>Math.abs(dy)?'x':(swipe.right?'y':'none');clearTimeout(tapT);if(swipe.axis!=='none'){clearTimeout(uiT);app.classList.add('off')}}
+  if(swipe.axis==='x'&&v.duration){
+    // full screen width = 90 s, finer near the start of the swipe
+    const secs=Math.sign(dx)*Math.pow(Math.abs(dx)/tz.clientWidth,1.3)*90*1.4;
+    swipe.target=Math.max(0,Math.min(v.duration,swipe.t0+secs));
+    const d=swipe.target-swipe.t0;hud((d<0?'−':'+')+fmt(Math.abs(d)),fmt(swipe.target)+' / '+fmt(v.duration));
+    if(v.fastSeek)v.fastSeek(swipe.target);else v.currentTime=swipe.target;
+  }else if(swipe.axis==='y'){setVol(swipe.v0-dy/(tz.clientHeight*0.6),true);if(!actx)audioOn()}
+},{passive:false});
+sg.addEventListener('touchend',e=>{if(pinch){if(e.touches.length===0)setTimeout(()=>{pinch=null},50);e.preventDefault();return}
+  if(swipe&&swipe.axis){noClickUntil=Date.now()+400;if(swipe.axis==='x'&&swipe.target!=null){v.currentTime=swipe.target;paint()}if(swipe.axis==='y')audioOn()}
+  swipe=null});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 tz.addEventListener('click',e=>{
-  if(pinch)return;
-  goFull();
+  if(pinch||Date.now()<noClickUntil)return;
+  goFull();audioOn();
+  if($('fitPanel').classList.contains('on')){fitPanel(false);return}
+  if($('presets').classList.contains('on')){togglePresets(false);return}
   if(!v.src)return;
   const now=Date.now(),z=zone(e.clientX);
   if(now-lastTap<300&&Math.abs(e.clientX-lastX)<120){ // double tap
     clearTimeout(tapT);lastTap=0;
-    if(z===0){setFit(app.dataset.fit==='fit'?'fill':'fit')}else{skip(5*z,true);ripple(z)}
+    if(z===0){setFit(app.dataset.fit==='fit'?'fill':'fit')}else{skip(5*z,true);skipSum=(skipSide===z&&$(z<0?'rl':'rr').classList.contains('on'))?skipSum+5:5;skipSide=z;ripple(z,skipSum)}
     return}
   lastTap=now;lastX=e.clientX;
   clearTimeout(tapT);tapT=setTimeout(()=>{app.classList.contains('off')?showUI():hideNow()},300);
@@ -391,7 +458,7 @@ $('test').onclick=()=>{fetch('https://ntfy.sh/'+encodeURIComponent(topic),{metho
 
 // ---------- controls auto-hide after 3 s ----------
 let uiT=0;
-function busy(){return !v.src||$('presets').classList.contains('on')||$('lib').classList.contains('on')||$('sheet').classList.contains('on')||dragging||document.activeElement===$('q')}
+function busy(){return !v.src||$('presets').classList.contains('on')||$('fitPanel').classList.contains('on')||$('lib').classList.contains('on')||$('sheet').classList.contains('on')||dragging||document.activeElement===$('q')}
 let lastUse=Date.now();
 function showUI(){lastUse=Date.now();app.classList.remove('off');clearTimeout(uiT);uiT=setTimeout(hideUI,3000)}
 function hideUI(){if($('presets').classList.contains('on')&&Date.now()-lastUse>6000)togglePresets(false);if(busy()){uiT=setTimeout(hideUI,3000);return}app.classList.add('off')}
