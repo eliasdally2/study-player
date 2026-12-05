@@ -416,15 +416,39 @@ const setupUrl=()=>base()+'setup.html#'+topic+'.'+key;
 function showTopic(){$('url').value=cmdUrl('toggle');$('code').value=topic+'.'+key;try{const q=qrcode(0,'M');q.addData(setupUrl());q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){$('qr').textContent='QR code unavailable'}}
 showTopic();
 function status(c,t){$('dot').className=c;$('stt').textContent=t}
+// warm connection: WebSocket to ntfy, a watchdog that notices a silent (stale) link within a minute,
+// instant reconnect on return/online, and a catch-up of commands sent during a reconnect (older than 15 s are ignored)
+let lastId='',lastSeen=0,retryN=0;const startedAt=Date.now();
+function onMsg(m){lastSeen=Date.now();if(!m||m.event!=='message')return;
+  if(m.id)lastId=m.id;
+  const age=Date.now()-(m.time||0)*1000;if(age>15000)return;
+  const msg=String(m.message||'').trim();
+  if(/^claim-/i.test(msg)&&(m.time||0)*1000<startedAt-2000)return;
+  status('ok','Remote ready');check(msg)}
+function opened(){retryN=0;lastSeen=Date.now();status('ok','Remote ready');if(active&&document.visibilityState==='visible')claim()}
+function retry(){clearTimeout(retryT);status('bad','Offline, retrying');retryT=setTimeout(connect,Math.min(5000,500*2**retryN++))}
 function connect(){
-  clearTimeout(retryT);if(es){es.close();es=null}
-  if(!window.EventSource){status('bad','No remote support');return}
-  status('wait','Connecting…');
-  try{es=new EventSource('https://ntfy.sh/'+encodeURIComponent(topic)+'/sse')}catch(e){status('bad','Remote blocked');retryT=setTimeout(connect,5000);return}
-  es.addEventListener('open',()=>{status('ok','Remote ready');if(active&&document.visibilityState==='visible')claim()});
-  es.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.event&&m.event!=='message')return;status('ok','Remote ready');check(String(m.message||'').trim())};
-  es.onerror=()=>{if(es&&es.readyState===2){status('bad','Offline, retrying');retryT=setTimeout(connect,3000)}else status('wait','Reconnecting…')};
+  clearTimeout(retryT);
+  if(es){try{es.onclose=es.onerror=es.onmessage=null;es.close()}catch(e){}es=null}
+  status('wait','Connecting…');lastSeen=Date.now();
+  const q=lastId?'?since='+encodeURIComponent(lastId):'';
+  try{
+    if(window.WebSocket){
+      const ws=new WebSocket('wss://ntfy.sh/'+encodeURIComponent(topic)+'/ws'+q);es=ws;
+      ws.onopen=opened;
+      ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}onMsg(m)};
+      ws.onclose=()=>{if(es===ws){es=null;retry()}};
+      ws.onerror=()=>{try{ws.close()}catch(e){}};
+    }else if(window.EventSource){
+      const ev=new EventSource('https://ntfy.sh/'+encodeURIComponent(topic)+'/sse'+q);es=ev;
+      ev.addEventListener('open',opened);
+      ev.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}onMsg(m)};
+      ev.addEventListener('keepalive',()=>{lastSeen=Date.now()});
+      ev.onerror=()=>{if(ev.readyState===2&&es===ev){es=null;retry()}};
+    }else status('bad','No remote support');
+  }catch(e){es=null;retry()}
 }
+const isOpen=()=>es&&(es.readyState===1);
 let rejected=0;
 function same(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
 function check(msg){const i=msg.lastIndexOf('.');const c=i>0?msg.slice(0,i).toLowerCase():'',k=i>0?msg.slice(i+1):'';
@@ -452,7 +476,9 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('pagehide',()=>v.pause());
 window.addEventListener('pageshow',e=>{if(e.persisted)connect()});
 window.addEventListener('online',connect);
-setInterval(()=>{if(!es||es.readyState===2)connect()},15000);
+window.addEventListener('focus',()=>{if(!isOpen())connect()});
+// ntfy sends a keepalive every 45 s; 60 s of silence means the link went stale
+setInterval(()=>{if(document.visibilityState!=='visible')return;if(!es||es.readyState>1||Date.now()-lastSeen>60000)connect()},5000);
 connect();
 
 // ---------- settings sheet ----------
