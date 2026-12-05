@@ -425,6 +425,8 @@ function goFull(){if(standalone||fsEl()||!v.src)return;try{const r=app.requestFu
 const VID=/\.(mp4|m4v|mov|webm|mkv|avi|3gp)$/i;
 let lib=[],curKey='',selFolder=null;const MAIN='Main folder';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// shown name: no file ending, and no leading 3-digit number + space (sorting still uses the full name)
+const dname=n=>String(n).replace(/\.[^.]+$/,'').replace(/^\d{3}\s+/,'')||String(n);
 const natural=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
 function pick(){$('file').value='';$('file').click()}
 function pickDir(){$('dir').value='';$('dir').click()}
@@ -440,14 +442,14 @@ $('dir').onchange=()=>{
   if(resumeWanted){resumeWanted=false;const it=findLast();if(it){selFolder=it.top;load(it.f,it.key);return}flash('Last video not found in that folder')}
   openLib();
 };
-function load(f,key){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);curKey=key;v.src=url;v.playbackRate=rate;$('empty').style.display='none';app.classList.add('has');$('title').textContent=f.name.replace(/\.[^.]+$/,'');store.set('last',key);v.play().catch(()=>{});renderLib();showUI()}
+function load(f,key){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);curKey=key;v.src=url;v.playbackRate=rate;$('empty').style.display='none';app.classList.add('has');$('title').textContent=dname(f.name);store.set('last',key);v.play().catch(()=>{});renderLib();showUI()}
 function posOf(k){const x=parseFloat(store.get('pos:'+k));return isNaN(x)?0:x}
 function durOf(k){const x=parseFloat(store.get('dur:'+k));return x>0&&isFinite(x)?x:0}
 const TICK='<span class="tick" aria-label="Watched"><svg viewBox="0 0 24 24"><path d="M9.5 16.2 5.3 12l-1.5 1.5 5.7 5.7L21 7.7l-1.5-1.5z"/></svg></span>';
 function vidRow(i){const it=lib[i],p=posOf(it.key),d=durOf(it.key),done=p<0;
   const pct=done?100:d&&p>0?Math.min(100,p/d*100):0;
   const t=d?(p>0&&!done?fmt(p)+' / '+fmt(d):fmt(d)):(p>0?fmt(p):'');
-  return '<button class="it vid'+(done?' done':'')+(it.key===curKey?' cur':'')+'" data-i="'+i+'"><span class="vc"><b>'+esc(it.name.replace(/\.[^.]+$/,''))+'</b><span class="r2"><span class="pbar"><u style="width:'+pct.toFixed(1)+'%"></u></span><i>'+t+'</i></span></span><span class="mk1" role="button" aria-label="'+(done?'Watched, tap to unmark':'Mark as watched')+'" data-m="'+i+'"><span><svg viewBox="0 0 24 24"><path d="M9.5 16.2 5.3 12l-1.5 1.5 5.7 5.7L21 7.7l-1.5-1.5z"/></svg></span></span></button>'}
+  return '<button class="it vid'+(done?' done':'')+(it.key===curKey?' cur':'')+'" data-i="'+i+'"><span class="vc"><b>'+esc(dname(it.name))+'</b><span class="r2"><span class="pbar"><u style="width:'+pct.toFixed(1)+'%"></u></span><i>'+t+'</i></span></span><span class="mk1" role="button" aria-label="'+(done?'Watched, tap to unmark':'Mark as watched')+'" data-m="'+i+'"><span><svg viewBox="0 0 24 24"><path d="M9.5 16.2 5.3 12l-1.5 1.5 5.7 5.7L21 7.7l-1.5-1.5z"/></svg></span></span></button>'}
 function updRow(i){document.querySelectorAll('#flist [data-i="'+i+'"],#vlist [data-i="'+i+'"],#mpV [data-i="'+i+'"]').forEach(b=>b.outerHTML=vidRow(i))}
 // durations: read straight from the MP4/MOV header (fast, no decoding); other formats fall back to a hidden video element
 const durQ=[];let probing=false;
@@ -509,7 +511,7 @@ let resumeWanted=false;
 const last=store.get('last');
 function findLast(){if(!last)return null;const rel=k=>k.split('/').slice(1).join('/'),base=k=>k.split('/').pop();
   return lib.find(it=>it.key===last)||lib.find(it=>rel(it.key)&&rel(it.key)===rel(last))||lib.find(it=>base(it.key)===base(last))}
-if(last){const parts=last.split('/'),name=parts.pop().replace(/\.[^.]+$/,''),p=posOf(last);
+if(last){const parts=last.split('/'),name=dname(parts.pop()),p=posOf(last);
   $('contName').textContent=name;$('contSub').textContent=(parts.slice(1).join(' / ')||parts[0]||'')+(p>0?' · at '+fmt(p):p<0?' · watched':'');
   $('cont').hidden=false;
   $('cont').onclick=()=>{if(last.includes('/')){resumeWanted=true;pickDir()}else pick()}}
@@ -752,7 +754,7 @@ if(role==='controller'&&/[?&]as=controller/.test(location.search))setTimeout(()=
 showUI();
 
 // ---------- auto-update: checks version.json; reloads by itself when no video is loaded ----------
-const VERSION='2026-12-05.10';let newVer='';
+const VERSION='2026-12-05.11';let newVer='';
 function doUpdate(){store.set('updated','1');location.replace(location.pathname+'?v='+encodeURIComponent(newVer)+location.hash)}
 const when=t=>{const d=new Date(+t),n=new Date(),hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'at '+hm:d.toLocaleDateString([],{day:'numeric',month:'short'})+', '+hm};
 let showVer=false,latest=false,updState='';
