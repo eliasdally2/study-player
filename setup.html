@@ -41,7 +41,7 @@ ol{padding-left:22px}li{margin:6px 0}
       <p class="lab">Shortcut URL</p>
       <textarea id="url" rows="3" readonly></textarea>
       <div class="row"><button class="pri" id="copy">Copy URL</button></div>
-      <div id="how" hidden>
+      <div id="how">
         <p>Commands go through your Firebase database. In the Shortcut’s <b>Get Contents of URL</b> action:</p>
         <ol>
           <li>Paste the URL above.</li>
@@ -62,17 +62,18 @@ ol{padding-left:22px}li{margin:6px 0}
     <div class="row"><a class="btn pri" id="open" href="#">Open the controller panel</a></div>
   </div>
   <p id="err" class="bad" hidden>This link has no valid pairing. Open Remote on the player and scan its QR code again.</p>
+  <p id="noFb" class="bad" hidden>The player has no Firebase database set up yet. On the player, open Remote, set up Firebase (<a href="firebase.html" style="color:inherit">how</a>), then scan its new QR code.</p>
 </main>
 <script>
 {
 const $=id=>document.getElementById(id);
-// channel.password, then @ and the Firebase database's host when Firebase relays the commands (settings after ~ are left to the player)
+// channel.password@database: the channel, its password and the Firebase database's host (settings after ~ are left to the player)
 const m=/^(studyplay-[a-z0-9]{8,64})\.([a-z0-9]{16,64})(?:@([a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:firebaseio\.com|firebasedatabase\.app)))?(?:~[A-Za-z0-9_-]+)?$/.exec(decodeURIComponent(location.hash.slice(1)));
 if(!m){$('ok').hidden=true;$('err').hidden=false}
+else if(!m[3]){$('ok').hidden=true;$('noFb').hidden=false}
 else{
-  const topic=m[1],key=m[2],fb=m[3]||'',code=topic+'.'+key+(fb?'@'+fb:'');
-  $('url').value=fb?'https://'+fb+'/'+topic+'.json':'https://ntfy.sh/'+topic+'/publish?message=toggle.'+key;$('code').value=code;
-  $('how').hidden=!fb;$('val').value='toggle.'+key;
+  const topic=m[1],key=m[2],fb=m[3],code=topic+'.'+key+'@'+fb;
+  $('url').value='https://'+fb+'/'+topic+'.json';$('code').value=code;$('val').value='toggle.'+key;
   try{localStorage.setItem('role','controller');localStorage.setItem('topic',topic);localStorage.setItem('key',key);localStorage.setItem('fb',fb)}catch(e){}
   $('open').href='./?as=controller#'+code;
   const say=(t,c)=>{$('msg').textContent=t;$('msg').className='note '+(c||'')};

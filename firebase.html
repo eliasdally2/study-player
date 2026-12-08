@@ -54,7 +54,7 @@ ol{padding-left:22px}li{margin:6px 0}
     <p>Open the <b>Rules</b> tab, replace everything there with these rules, and tap <b>Publish</b>.</p>
     <textarea id="rules" rows="15" wrap="off" readonly spellcheck="false" aria-label="Database rules"></textarea>
     <div class="row"><button id="copy">Copy rules</button><span id="msg" class="note" aria-live="polite"></span></div>
-    <p class="note">Like ntfy.sh, these rules let any device that knows a channel’s name leave short messages in it. The player only acts on messages that carry your password. Firebase may warn that the rules are public: that is expected.</p>
+    <p class="note">These rules let any device that knows a channel’s name leave short messages in it, and nothing else: no other data, and no list of channels. The player only acts on messages that carry your password. Firebase may warn that the rules are public: that is expected.</p>
   </div>
 
   <div class="box">
@@ -68,13 +68,13 @@ ol{padding-left:22px}li{margin:6px 0}
   <div class="box">
     <h2>5. Update the remote</h2>
     <ol>
-      <li>Scan the player’s QR code (it changed) with the iPhone’s Camera.</li>
+      <li>Scan the player’s QR code with the iPhone’s Camera.</li>
       <li>The page that opens gives the new Shortcut URL and the value for the <b>c</b> field. In each Shortcut’s <b>Get Contents of URL</b>: paste the URL, set <b>Method</b> to <b>POST</b> and <b>Request Body</b> to <b>JSON</b>, then add a Text field named <b>c</b> with the value.</li>
       <li>Tap <b>Open the controller panel</b> and then the Test button: green means the player answered through Firebase.</li>
     </ol>
   </div>
 
-  <p class="note">Firebase’s free plan allows 100 devices connected at once and 10 GB downloaded a month. A press is well under 1 KB and is deleted 20 seconds after it arrives, so normal use stays far below that. The player keeps listening on ntfy.sh too, so a Shortcut that still uses the old ntfy URL keeps working.</p>
+  <p class="note">Firebase’s free plan allows 100 devices connected at once and 10 GB downloaded a month. A press is well under 1 KB and is deleted 20 seconds after it arrives, so normal use stays far below that.</p>
 </main>
 <script>
 {
