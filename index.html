@@ -693,11 +693,17 @@ const base=()=>location.href.split('#')[0].replace(/index\.html$/,'');
 const setupUrl=()=>base()+'setup.html#'+pairing();
 function showTopic(){$('url').value=cmdUrl('toggle');$('fbHow').hidden=!fb;$('fbVal').value='toggle.'+key;$('code').value=fullCode();$('qr').dataset.url=setupUrl();try{const q=qrcode(0,'M');q.addData(setupUrl());q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){$('qr').textContent='QR code unavailable'}}
 showTopic();
-let conn='wait',gotCmd=false,fState='',fWhy='',fNote='';
+let conn='wait',gotCmd=false,fState='',fWhy='',fNote='',lastCmd=null; // lastCmd: the last command acted on, and the relay that brought it
 function status(c){conn=c;paintStat()}
 function paintStat(){const c=fb?fState:conn;$('dot').className='sdot '+(c==='bad'?'bad':gotCmd?'ok':c==='wait'?'wait':'');
   $('pStat').setAttribute('aria-label',c==='bad'?'Remote offline':gotCmd?'Remote working':'Waiting for a command');
-  $('stt').textContent=c==='bad'?(fb?'Firebase is not working. See Firebase below.':'Offline. Reconnecting…'):gotCmd?'':'Trigger your Shortcut to test it.'}
+  // says which relay brought the last command, and flags a Shortcut still on ntfy once Firebase is set up
+  const L=lastCmd,old=!!(L&&fb&&L.via==='ntfy'&&!L.test);
+  $('stt').textContent=c==='bad'?(fb?'Firebase is not working. See Firebase below.':'Offline. Reconnecting…'):
+    L?'Last command: '+L.c+', through '+(L.via==='fb'?'Firebase':'ntfy.sh')+' at '+new Date(L.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'.'+
+      (old?' Your Shortcut still uses ntfy.sh: to switch it to Firebase, scan the QR code above with the iPhone and follow the steps.':''):
+    gotCmd?'':'Trigger your Shortcut to test it.';
+  $('stt').classList.toggle('warn',c!=='bad'&&old)}
 // warm connection: Server-Sent Events from ntfy, which carry a keepalive event every 45 s (ntfy's WebSocket
 // only sends ping frames that page scripts cannot see), a watchdog that notices a silent (stale) link within a minute,
 // instant reconnect on return/online, and a catch-up of commands sent during a reconnect (older than 15 s are ignored).
@@ -708,7 +714,7 @@ function onMsg(m){lastSeen=Date.now();if(!m||m.event!=='message')return;
   const at=(m.time||0)*1000;if(incoming(m.message,'ntfy',Date.now()-at<=15000,at))status('ok')}
 // every message from either relay: counted, then acted on when fresh (one older than 15 s waited out a reconnect)
 function incoming(raw,via,fresh,at){raw=String(raw||'').trim();
-  if(ownSent.has(raw))ownSent.delete(raw);else{recvOther++;if(via==='ntfy')recvN++}
+  if(ownSent.has(raw))ownSent.delete(raw);else{recvOther++;if(via==='ntfy')recvN++;paintMine()}
   if(via==='ntfy')usageSoon(); // a message on the ntfy channel, e.g. a Shortcut press, may have changed this network's count
   if(!fresh||/^claim-/i.test(raw)&&at<startedAt-2000)return false;
   check(raw,via);return true}
@@ -806,7 +812,7 @@ function cmd(c,via){
   if(role==='controller'){if(c.startsWith('pong-')&&c.slice(5)===pingId){pingId='';clearTimeout(pingT);$('cdot').className='sdot ok';$('cstt').textContent='';flash('The player answered')}return}
   if(c.startsWith('claim-')){if(S.onePlayer&&c.slice(6)!==me)standby();return}
   if(!active||c.startsWith('pong-'))return;
-  if(c.startsWith('ping-')){pub('pong-'+c.slice(5),via).catch(()=>{});gotCmd=true;paintStat();flash('Test from the controller received');return}
+  if(c.startsWith('ping-')){pub('pong-'+c.slice(5),via).catch(()=>{});lastCmd={c:'test from the controller',test:true,via,at:Date.now()};gotCmd=true;paintStat();flash('Test from the controller received');return}
   // remote commands show nothing on the player (no controls, seek bar or message), so nothing covers text in the video
   const wasPlaying=!v.paused;
   if(c==='toggle'||c==='playpause')toggle();
@@ -818,7 +824,7 @@ function cmd(c,via){
   else if(c==='slower')setRate(rate-0.1);
   else return;
   quietPause=wasPlaying&&v.paused;
-  gotCmd=true;paintStat();
+  lastCmd={c,via,at:Date.now()};gotCmd=true;paintStat();
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){connect();if(fb)fbConnect();if(active)claim();if(!v.paused)wake(true)}else if(S.bgPause){v.pause()}});
 window.addEventListener('pagehide',()=>{if(S.bgPause)v.pause()});
@@ -881,7 +887,9 @@ async function readUsage(){if(uBusy)return;uBusy=true;const ac=new AbortControll
   catch(e){uErr=true}
   finally{clearTimeout(to);uBusy=false;uDue=Date.now()+10000;paintUsage()}}
 // received: every message on the channel from another device (Shortcut presses, tests, other players), each counted once
-function paintUsage(){$('qMine').textContent='This device has sent '+plural(sent,'message')+' and received '+recvOther+' since it opened.';
+function paintMine(){const rf=recvOther-recvN;
+  $('qMine').textContent='This device has sent '+plural(sent,'message')+' and received '+recvOther+' since it opened'+(fb||rf?': '+rf+' through Firebase and '+recvN+' through ntfy.sh':'')+'.'}
+function paintUsage(){paintMine();
   if(!uPrev){$('qTxt').textContent=uErr?'Could not reach ntfy to check.':'Checking…';return}
   const u=uPrev,out=u.left<=0,low=!out&&u.left<=25,s=Math.round((Date.now()-uAt)/1000);
   $('qNum').textContent=u.used+' / '+u.limit;
@@ -915,7 +923,7 @@ if(role==='controller'&&/[?&]as=controller/.test(location.search))setTimeout(()=
 showUI();
 
 // ---------- auto-update: checks version.json; reloads by itself when no video is loaded ----------
-const VERSION='2026-12-08.6';let newVer='';
+const VERSION='2026-12-08.7';let newVer='';
 function doUpdate(){store.set('updated','1');location.replace(location.pathname+'?v='+encodeURIComponent(newVer)+location.hash)}
 const when=t=>{const d=new Date(+t),n=new Date(),hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'at '+hm:d.toLocaleDateString([],{day:'numeric',month:'short'})+', '+hm};
 let showVer=false,latest=false,updState='';

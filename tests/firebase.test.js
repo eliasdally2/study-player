@@ -71,6 +71,7 @@ test("the controller's test goes through Firebase, and its panel shows the Fireb
     await c.waitForFunction(() => document.getElementById('cdot').className === 'sdot ok', null, { timeout: 5000 });
     assert.deepStrictEqual(t.fb.posts.map(b => b.replace(/-.*/, '')), ['ping', 'pong']);
     assert.deepStrictEqual(t.fake.published, []);
+    assert.match(await t.page.textContent('#stt'), /^Last command: test from the controller, through Firebase/);
   } finally { await t.close() }
 });
 
@@ -147,5 +148,37 @@ test("the setup guide's rules are the ones the player's button copies", async ()
     await g.goto(t.url('firebase.html'));
     assert.strictEqual(await g.inputValue('#rules'), copied);
     assert.deepStrictEqual(Object.keys(JSON.parse(copied).rules), ['$channel']);
+  } finally { await t.close() }
+});
+
+test('the Remote panel says whether each Shortcut press came through Firebase or ntfy', async () => {
+  const t = await openPage({ code: WITH_FB });
+  try {
+    const stt = () => t.page.textContent('#stt');
+    const warned = () => t.page.evaluate(() => document.getElementById('stt').classList.contains('warn'));
+    await t.fb.shortcut('pause');
+    await t.advance(1000);
+    assert.match(await stt(), /^Last command: pause, through Firebase at \d/);
+    assert.strictEqual(await warned(), false);
+    await t.fake.shortcut('toggle'); // a Shortcut still set up with the ntfy URL
+    await t.advance(1000);
+    assert.match(await stt(), /^Last command: toggle, through ntfy\.sh at \d.*Your Shortcut still uses ntfy\.sh/);
+    assert.strictEqual(await warned(), true, 'the ntfy Shortcut is not flagged although Firebase is set up');
+    assert.match(await t.page.textContent('#qMine'), /received 2 since it opened: 1 through Firebase and 1 through ntfy\.sh/);
+    await t.fb.shortcut('play');
+    await t.advance(1000);
+    assert.match(await stt(), /^Last command: play, through Firebase/);
+    assert.strictEqual(await warned(), false);
+  } finally { await t.close() }
+});
+
+test('without Firebase, a Shortcut press is shown as coming through ntfy, with no warning', async () => {
+  const t = await openPage();
+  try {
+    await t.fake.shortcut('fwd5');
+    await t.advance(1000);
+    assert.match(await t.page.textContent('#stt'), /^Last command: fwd5, through ntfy\.sh at \d[^.]*\.$/);
+    assert.strictEqual(await t.page.evaluate(() => document.getElementById('stt').classList.contains('warn')), false);
+    assert.match(await t.page.textContent('#qMine'), /received 1 since it opened\.$/);
   } finally { await t.close() }
 });
