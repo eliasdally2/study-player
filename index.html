@@ -648,30 +648,26 @@ function status(c){conn=c;paintStat()}
 function paintStat(){$('dot').className='sdot '+(conn==='bad'?'bad':gotCmd?'ok':conn==='wait'?'wait':'');
   $('pStat').setAttribute('aria-label',conn==='bad'?'Remote offline':gotCmd?'Remote working':'Waiting for a command');
   $('stt').textContent=conn==='bad'?'Offline. Reconnecting…':gotCmd?'':'Trigger your Shortcut to test it.'}
-// warm connection: WebSocket to ntfy, a watchdog that notices a silent (stale) link within a minute,
-// instant reconnect on return/online, and a catch-up of commands sent during a reconnect (older than 15 s are ignored)
-let lastId='',lastSeen=0,retryN=0;const seen=new Set();const startedAt=Date.now();
+// warm connection: Server-Sent Events from ntfy, which carry a keepalive event every 45 s (ntfy's WebSocket
+// only sends ping frames that page scripts cannot see), a watchdog that notices a silent (stale) link within a minute,
+// instant reconnect on return/online, and a catch-up of commands sent during a reconnect (older than 15 s are ignored).
+// ntfy.sh allows 250 published messages a day per network, so reconnecting never publishes anything.
+let lastId='',lastSeen=0,retryN=0,firstOpen=true;const seen=new Set();const startedAt=Date.now();
 function onMsg(m){lastSeen=Date.now();if(!m||m.event!=='message')return;
   if(m.id){if(seen.has(m.id))return;seen.add(m.id);if(seen.size>300)seen.delete(seen.values().next().value);lastId=m.id}
   const age=Date.now()-(m.time||0)*1000;if(age>15000)return;
   const msg=String(m.message||'').trim();
   if(/^claim-/i.test(msg)&&(m.time||0)*1000<startedAt-2000)return;
   status('ok');check(msg)}
-function opened(){retryN=0;lastSeen=Date.now();status('ok','Remote ready');if(active&&document.visibilityState==='visible')claim()}
+function opened(){retryN=0;lastSeen=Date.now();status('ok','Remote ready');if(firstOpen){firstOpen=false;if(active&&document.visibilityState==='visible')claim()}}
 function retry(){clearTimeout(retryT);status('bad','Offline, retrying');retryT=setTimeout(connect,Math.min(5000,500*2**retryN++))}
 function connect(){
   clearTimeout(retryT);
-  if(es){try{es.onclose=es.onerror=es.onmessage=null;es.close()}catch(e){}es=null}
+  if(es){try{es.onerror=es.onmessage=null;es.close()}catch(e){}es=null}
   status('wait','Connecting…');lastSeen=Date.now();
   const q=lastId?'?since='+encodeURIComponent(lastId):'';
   try{
-    if(window.WebSocket){
-      const ws=new WebSocket('wss://ntfy.sh/'+encodeURIComponent(topic)+'/ws'+q);es=ws;
-      ws.onopen=opened;
-      ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}onMsg(m)};
-      ws.onclose=()=>{if(es===ws){es=null;retry()}};
-      ws.onerror=()=>{try{ws.close()}catch(e){}};
-    }else if(window.EventSource){
+    if(window.EventSource){
       const ev=new EventSource('https://ntfy.sh/'+encodeURIComponent(topic)+'/sse'+q);es=ev;
       ev.addEventListener('open',opened);
       ev.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}onMsg(m)};
@@ -731,7 +727,13 @@ $('copyUrl').onclick=e=>copy(cmdUrl('toggle'),e.currentTarget);
 let pingId='',pingT=0;
 $('test').onclick=()=>{pingId=randKey(8);$('cdot').className='sdot wait';$('cstt').textContent='Waiting for the player…';clearTimeout(pingT);
   pingT=setTimeout(()=>{if(!pingId)return;pingId='';$('cdot').className='sdot bad';$('cstt').textContent='No answer. Open the player on the playback device and keep it in front.'},8000);
-  fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'ping-'+pingId+'.'+key}).catch(()=>{clearTimeout(pingT);pingId='';$('cdot').className='sdot bad';$('cstt').textContent='Could not send. Check the internet connection.'})};
+  fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'ping-'+pingId+'.'+key})
+    .then(async r=>{if(r.ok||!pingId)return;const j=await r.json().catch(()=>({}));clearTimeout(pingT);pingId='';$('cdot').className='sdot bad';
+      $('cstt').textContent=j.code===42908?await quotaMsg():'ntfy refused the message'+(j.error?': '+j.error:'.')})
+    .catch(()=>{clearTimeout(pingT);pingId='';$('cdot').className='sdot bad';$('cstt').textContent='Could not send. Check the internet connection.'})};
+// ntfy.sh answers 429 with code 42908 once a network has published its 250 messages for the day
+async function quotaMsg(){let t='';try{const a=await (await fetch('https://ntfy.sh/v1/account',{cache:'no-store'})).json();if(a.stats&&a.stats.reset_at)t=' It resets '+when(a.stats.reset_at*1000)+'.'}catch(e){}
+  return "ntfy's daily limit of messages on this network is used up, so the Shortcut cannot reach the player."+t}
 
 
 // ---------- controls auto-hide after 3 s ----------
@@ -754,7 +756,7 @@ if(role==='controller'&&/[?&]as=controller/.test(location.search))setTimeout(()=
 showUI();
 
 // ---------- auto-update: checks version.json; reloads by itself when no video is loaded ----------
-const VERSION='2026-12-05.11';let newVer='';
+const VERSION='2026-12-08.1';let newVer='';
 function doUpdate(){store.set('updated','1');location.replace(location.pathname+'?v='+encodeURIComponent(newVer)+location.hash)}
 const when=t=>{const d=new Date(+t),n=new Date(),hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'at '+hm:d.toLocaleDateString([],{day:'numeric',month:'short'})+', '+hm};
 let showVer=false,latest=false,updState='';
