@@ -6,6 +6,9 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { openPage, KEY, LIMIT } = require('./fake-ntfy');
 
+// remote commands show nothing on the player; the Remote panel's status says one arrived
+const remoteWorking = async t => (await t.page.getAttribute('#pStat', 'aria-label')) === 'Remote working';
+
 test('an idle player on screen publishes nothing for an hour', async () => {
   const t = await openPage();
   try {
@@ -19,9 +22,10 @@ test('a Shortcut command still reaches the player after an idle hour', async () 
   const t = await openPage();
   try {
     await t.advance(60 * 60 * 1000);
+    assert.strictEqual(await remoteWorking(t), false);
     await t.fake.shortcut('toggle');
     await t.advance(1000);
-    assert.strictEqual(await t.page.textContent('#flash'), 'Remote: toggle');
+    assert.strictEqual(await remoteWorking(t), true, 'the command did not arrive');
   } finally { await t.close() }
 });
 
@@ -51,9 +55,10 @@ test("by default, another player's claim does not pause this one", async () => {
     await t.fake.deliver('claim-otherplayer.' + KEY);
     await t.advance(2000);
     assert.strictEqual(await t.page.evaluate(() => document.getElementById('standby').classList.contains('on')), false);
+    assert.strictEqual(await remoteWorking(t), false);
     await t.fake.shortcut('toggle');
     await t.advance(1000);
-    assert.strictEqual(await t.page.textContent('#flash'), 'Remote: toggle', 'stopped following the remote');
+    assert.strictEqual(await remoteWorking(t), true, 'stopped following the remote');
   } finally { await t.close() }
 });
 
@@ -85,7 +90,7 @@ test('with "One player at a time" on, another player takes over; with it off aga
     assert.strictEqual(await standby(), false, 'paused for another player with the switch off');
     await t.fake.shortcut('toggle');
     await t.advance(1000);
-    assert.strictEqual(await t.page.textContent('#flash'), 'Remote: toggle');
+    assert.strictEqual(await remoteWorking(t), true, 'the command did not arrive');
   } finally { await t.close() }
 });
 
