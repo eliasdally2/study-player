@@ -190,6 +190,17 @@ details.adv .sg{border-top:0;margin-top:0}
 .card button.pri{background:var(--accH);color:#fff;border:0}
 .note{font-size:13px;color:var(--dim)}
 .lab{margin:14px 0 0;font-weight:600;font-size:15px}
+#usage{margin:18px 0 6px;padding-top:14px;border-top:1px solid var(--line)}
+#usage .lab{margin:0}
+.qrow{display:flex;align-items:center;gap:12px;margin:10px 0 6px}
+.qbar{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}
+.qbar u{display:block;height:100%;width:0;background:var(--accL);transition:width .4s}
+.qbar.low u{background:#ffb4a8}.qbar.out u{background:var(--bad)}
+#qNum{font:600 15px/1 var(--ff);color:var(--ink);font-variant-numeric:tabular-nums}
+#qWarn:empty,#qLog:empty{display:none}
+#qLog{list-style:none;margin:8px 0 0;padding:0}
+.card #qLog li{font-size:13px;color:var(--dim);margin:3px 0}
+#qLog time{color:var(--ink);margin-right:6px;font-variant-numeric:tabular-nums}
 .pair{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0}
 .pair>div:last-child{flex:1 1 220px}
 #qr{background:#fff;padding:10px;border-radius:12px;width:200px;height:200px;flex:none}
@@ -371,6 +382,14 @@ details.adv .sg{border-top:0;margin-top:0}
           <div class="row"><input id="url" readonly aria-label="Shortcut URL"><button id="copyUrl" class="pri">Copy</button></div>
           <p class="lab">Pairing code</p>
           <div class="row"><input id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Pairing code"><button id="copyCode">Copy</button><button id="restore">Use</button></div>
+        </div>
+        <div id="usage">
+          <p class="lab">ntfy messages used today on this network</p>
+          <div class="qrow"><div class="qbar" id="qBar" role="meter" aria-label="ntfy messages used today" aria-valuemin="0" aria-valuemax="250" aria-valuenow="0"><u id="qFill"></u></div><b id="qNum">…</b></div>
+          <p class="note" id="qTxt">Checking…</p>
+          <p class="note warn" id="qWarn"></p>
+          <p class="note" id="qMine"></p>
+          <ul id="qLog" aria-live="polite"></ul>
         </div>
         <p class="note" id="rej"></p>
         <div class="row" style="justify-content:flex-end"><button id="close" class="pri">Done</button></div>
@@ -655,6 +674,7 @@ function paintStat(){$('dot').className='sdot '+(conn==='bad'?'bad':gotCmd?'ok':
 let lastId='',lastSeen=0,retryN=0,firstOpen=true;const seen=new Set();const startedAt=Date.now();
 function onMsg(m){lastSeen=Date.now();if(!m||m.event!=='message')return;
   if(m.id){if(seen.has(m.id))return;seen.add(m.id);if(seen.size>300)seen.delete(seen.values().next().value);lastId=m.id}
+  usageSoon(); // a message on the channel, e.g. a Shortcut press, may have changed this network's count
   const age=Date.now()-(m.time||0)*1000;if(age>15000)return;
   const msg=String(m.message||'').trim();
   if(/^claim-/i.test(msg)&&(m.time||0)*1000<startedAt-2000)return;
@@ -684,14 +704,17 @@ function check(msg){const i=msg.lastIndexOf('.');const c=i>0?msg.slice(0,i).toLo
   rejected++;$('rej').textContent='Ignored '+rejected+' command'+(rejected>1?'s':'')+' without the right password since this page opened.';flash('Ignored a command without the password')}
 // ---- one active player: the newest one to open, come to the front or be tapped takes over ----
 const me=randKey(10);let active=true,lastClaim=0;
-function claim(){if(role==='controller')return;active=true;$('standby').classList.remove('on');if(Date.now()-lastClaim<1500)return;lastClaim=Date.now();fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'claim-'+me+'.'+key}).catch(()=>{})}
+// every message this page publishes goes through pub(), so the Remote panel can tell this device's messages apart
+let sent=0;
+function pub(body){return fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:body+'.'+key}).then(r=>{if(r.ok)sent++;usageSoon();return r})}
+function claim(){if(role==='controller')return;active=true;$('standby').classList.remove('on');if(Date.now()-lastClaim<1500)return;lastClaim=Date.now();pub('claim-'+me).catch(()=>{})}
 function standby(){active=false;v.pause();$('standby').classList.add('on')}
 $('useHere').onclick=()=>{claim();showUI()};
 function cmd(c){
   if(role==='controller'){if(c.startsWith('pong-')&&c.slice(5)===pingId){pingId='';clearTimeout(pingT);$('cdot').className='sdot ok';$('cstt').textContent='';flash('The player answered')}return}
   if(c.startsWith('claim-')){if(c.slice(6)!==me)standby();return}
   if(!active||c.startsWith('pong-'))return;
-  if(c.startsWith('ping-')){fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'pong-'+c.slice(5)+'.'+key}).catch(()=>{});gotCmd=true;paintStat();flash('Test from the controller received');return}
+  if(c.startsWith('ping-')){pub('pong-'+c.slice(5)).catch(()=>{});gotCmd=true;paintStat();flash('Test from the controller received');return}
   if(c==='toggle'||c==='playpause')toggle();
   else if(c==='play')play();
   else if(c==='pause')v.pause();
@@ -727,13 +750,46 @@ $('copyUrl').onclick=e=>copy(cmdUrl('toggle'),e.currentTarget);
 let pingId='',pingT=0;
 $('test').onclick=()=>{pingId=randKey(8);$('cdot').className='sdot wait';$('cstt').textContent='Waiting for the player…';clearTimeout(pingT);
   pingT=setTimeout(()=>{if(!pingId)return;pingId='';$('cdot').className='sdot bad';$('cstt').textContent='No answer. Open the player on the playback device and keep it in front.'},8000);
-  fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'ping-'+pingId+'.'+key})
+  pub('ping-'+pingId)
     .then(async r=>{if(r.ok||!pingId)return;const j=await r.json().catch(()=>({}));clearTimeout(pingT);pingId='';$('cdot').className='sdot bad';
       $('cstt').textContent=j.code===42908?await quotaMsg():'ntfy refused the message'+(j.error?': '+j.error:'.')})
     .catch(()=>{clearTimeout(pingT);pingId='';$('cdot').className='sdot bad';$('cstt').textContent='Could not send. Check the internet connection.'})};
 // ntfy.sh answers 429 with code 42908 once a network has published its 250 messages for the day
 async function quotaMsg(){let t='';try{const a=await (await fetch('https://ntfy.sh/v1/account',{cache:'no-store'})).json();if(a.stats&&a.stats.reset_at)t=' It resets '+when(a.stats.reset_at*1000)+'.'}catch(e){}
   return "ntfy's daily limit of messages on this network is used up, so the Shortcut cannot reach the player."+t}
+// ---- ntfy usage on this network, live in the Remote panel. Read from ntfy.sh/v1/account, which publishes nothing
+// and is not rate limited; checked every 10 s and right after a message, only while the panel is open and on screen.
+// ntfy keeps one counter per network address, and each address's day ends at its own fixed time of day, so a reset
+// time that moves by anything but whole days means this device now reaches ntfy from another address.
+const DAYMS=864e5;let uPrev=null,uAt=0,uDue=0,uBusy=false,uErr=false,uTimer=0;const uLog=[];
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+function usageSoon(){if(uTimer)uDue=Math.min(uDue,Date.now()+800)}
+function uNote(t){uLog.unshift('<li><time>'+esc(new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))+'</time>'+esc(t)+'</li>');uLog.length=Math.min(uLog.length,5);$('qLog').innerHTML=uLog.join('')}
+function explain(p,u){if(!p)return;const dr=u.reset-p.reset;
+  if(dr%DAYMS!==0){uNote('Now counting on a different network address (Wi‑Fi, hotspot, mobile data or iCloud Private Relay). Each address has its own '+u.limit+' a day.');return}
+  if(dr>0){uNote('New day: the count started again from 0.');return}
+  const d=u.used-p.used;if(d<=0)return;
+  const mine=Math.min(Math.max(u.sent-p.sent,0),d),other=d-mine;
+  if(other)uNote('+'+other+' from another device or app on this network, such as your Shortcut');
+  if(mine)uNote('+'+mine+' from this device')}
+async function readUsage(){if(uBusy)return;uBusy=true;const ac=new AbortController(),to=setTimeout(()=>ac.abort(),8000);
+  try{const a=await (await fetch('https://ntfy.sh/v1/account',{cache:'no-store',signal:ac.signal})).json();const s=a.stats||{},lim=(a.limits||{}).messages|0;
+    if(!lim)throw new Error('no limit in the reply');
+    const u={used:s.messages|0,limit:lim,left:s.messages_remaining|0,reset:(Number(s.reset_at)||0)*1000,sent};
+    explain(uPrev,u);uPrev=u;uAt=Date.now();uErr=false}
+  catch(e){uErr=true}
+  finally{clearTimeout(to);uBusy=false;uDue=Date.now()+10000;paintUsage()}}
+function paintUsage(){$('qMine').textContent='This device has sent '+plural(sent,'message')+' since it opened.';
+  if(!uPrev){$('qTxt').textContent=uErr?'Could not reach ntfy to check.':'Checking…';return}
+  const u=uPrev,out=u.left<=0,low=!out&&u.left<=25,s=Math.round((Date.now()-uAt)/1000);
+  $('qNum').textContent=u.used+' / '+u.limit;
+  $('qFill').style.width=(u.limit?Math.min(100,u.used/u.limit*100):0).toFixed(1)+'%';
+  $('qBar').className='qbar'+(out?' out':low?' low':'');$('qBar').setAttribute('aria-valuemax',u.limit);$('qBar').setAttribute('aria-valuenow',u.used);
+  $('qTxt').textContent=(out?'Used up':u.left+' left')+' · resets '+when(u.reset)+' · '+(uErr?'could not check just now':s<5?'checked just now':'checked '+(s<60?s+' s':Math.floor(s/60)+' min')+' ago');
+  $('qWarn').textContent=out?'Shortcut presses from this network are refused until then. Switching the iPhone to another network, such as mobile data, gives it a fresh '+u.limit+'.':low?'Running low.':''}
+function uTick(){if(document.visibilityState==='visible'&&Date.now()>=uDue)readUsage();else paintUsage()}
+new MutationObserver(()=>{const on=$('sheet').classList.contains('on');
+  if(on&&!uTimer){uDue=0;uTimer=setInterval(uTick,1000);paintUsage();uTick()}else if(!on&&uTimer){clearInterval(uTimer);uTimer=0}}).observe($('sheet'),{attributes:true,attributeFilter:['class']});
 
 
 // ---------- controls auto-hide after 3 s ----------
@@ -756,7 +812,7 @@ if(role==='controller'&&/[?&]as=controller/.test(location.search))setTimeout(()=
 showUI();
 
 // ---------- auto-update: checks version.json; reloads by itself when no video is loaded ----------
-const VERSION='2026-12-08.1';let newVer='';
+const VERSION='2026-12-08.2';let newVer='';
 function doUpdate(){store.set('updated','1');location.replace(location.pathname+'?v='+encodeURIComponent(newVer)+location.hash)}
 const when=t=>{const d=new Date(+t),n=new Date(),hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'at '+hm:d.toLocaleDateString([],{day:'numeric',month:'short'})+', '+hm};
 let showVer=false,latest=false,updState='';
