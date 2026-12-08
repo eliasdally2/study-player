@@ -793,7 +793,8 @@ async function readUsage(){if(uBusy)return;uBusy=true;const ac=new AbortControll
     explain(uPrev,u);uPrev=u;uAt=Date.now();uErr=false}
   catch(e){uErr=true}
   finally{clearTimeout(to);uBusy=false;uDue=Date.now()+10000;paintUsage()}}
-function paintUsage(){$('qMine').textContent='This device has sent '+plural(sent,'message')+' since it opened.';
+// received: every message on the channel from another device (Shortcut presses, tests, other players), each counted once
+function paintUsage(){$('qMine').textContent='This device has sent '+plural(sent,'message')+' and received '+recvOther+' since it opened.';
   if(!uPrev){$('qTxt').textContent=uErr?'Could not reach ntfy to check.':'Checking…';return}
   const u=uPrev,out=u.left<=0,low=!out&&u.left<=25,s=Math.round((Date.now()-uAt)/1000);
   $('qNum').textContent=u.used+' / '+u.limit;
@@ -827,7 +828,7 @@ if(role==='controller'&&/[?&]as=controller/.test(location.search))setTimeout(()=
 showUI();
 
 // ---------- auto-update: checks version.json; reloads by itself when no video is loaded ----------
-const VERSION='2026-12-08.4';let newVer='';
+const VERSION='2026-12-08.5';let newVer='';
 function doUpdate(){store.set('updated','1');location.replace(location.pathname+'?v='+encodeURIComponent(newVer)+location.hash)}
 const when=t=>{const d=new Date(+t),n=new Date(),hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'at '+hm:d.toLocaleDateString([],{day:'numeric',month:'short'})+', '+hm};
 let showVer=false,latest=false,updState='';

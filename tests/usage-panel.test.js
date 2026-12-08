@@ -3,7 +3,7 @@
 // Run from the repository folder: node --test   (needs Node 22 and Playwright with Chromium)
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { openPage, LIMIT } = require('./fake-ntfy');
+const { openPage, KEY, LIMIT } = require('./fake-ntfy');
 
 const openPanel = t => t.page.evaluate(() => document.getElementById('remBtn').click());
 const text = (t, sel) => t.page.textContent(sel);
@@ -17,7 +17,7 @@ test('the Remote panel shows how many ntfy messages this network has used today'
     await t.advance(2000);
     assert.strictEqual(await text(t, '#qNum'), '12 / 250');
     assert.match(await text(t, '#qTxt'), /^238 left · resets .*\d\d:\d\d.* · checked /);
-    assert.match(await text(t, '#qMine'), /This device has sent 0 messages since it opened/);
+    assert.match(await text(t, '#qMine'), /This device has sent 0 messages and received 0 since it opened/);
     assert.deepStrictEqual(t.fake.published, [], 'checking the count published something');
   } finally { await t.close() }
 });
@@ -31,13 +31,14 @@ test("the count updates while the panel is open, and the Shortcut's presses are 
     await t.advance(12000);
     assert.strictEqual(await text(t, '#qNum'), '3 / 250');
     assert.match((await log(t))[0], /\+3 from another device on this channel, such as your Shortcut/);
+    assert.match(await text(t, '#qMine'), /sent 0 messages and received 3 since/);
     await t.page.click('#close'); // Settings is behind the Remote panel
     await t.setOnePlayer(true); // turning it on claims the remote: 1 message from this device
     await openPanel(t);
     await t.advance(3000);
     assert.strictEqual(await text(t, '#qNum'), '4 / 250');
     assert.match((await log(t))[0], /\+1 from this device/);
-    assert.match(await text(t, '#qMine'), /sent 1 message since/);
+    assert.match(await text(t, '#qMine'), /sent 1 message and received 3 since/, 'its own message came back and was counted as received');
   } finally { await t.close() }
 });
 
@@ -121,6 +122,22 @@ test('the controller shows the count for its own network too', async () => {
     (await t.fake.counter()).used = 7;
     await t.advance(12000); // the controller's panel opens by itself; the next check is within 10 s
     assert.strictEqual(await text(t, '#qNum'), '7 / 250');
-    assert.match(await text(t, '#qMine'), /This device has sent 0 messages since it opened/);
+    assert.match(await text(t, '#qMine'), /This device has sent 0 messages and received 0 since it opened/);
+  } finally { await t.close() }
+});
+
+test('the received count goes up as soon as a message arrives, whatever it is', async () => {
+  const t = await openPage();
+  try {
+    await openPanel(t);
+    await t.advance(2000);
+    await t.fake.shortcut('pause');
+    await t.advance(1000); // well before the next check of ntfy's count
+    assert.match(await text(t, '#qMine'), /received 1 since/);
+    await t.fake.deliver('claim-otherplayer.' + KEY); // another player's message, ignored but still received
+    await t.fake.deliver('toggle.wrongpassword123456');
+    await t.advance(1000);
+    assert.match(await text(t, '#qMine'), /received 3 since/);
+    assert.deepStrictEqual(t.fake.published, []);
   } finally { await t.close() }
 });
