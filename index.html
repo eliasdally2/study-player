@@ -201,6 +201,14 @@ details.adv .sg{border-top:0;margin-top:0}
 #qLog{list-style:none;margin:8px 0 0;padding:0}
 .card #qLog li{font-size:13px;color:var(--dim);margin:3px 0}
 #qLog time{color:var(--ink);margin-right:6px;font-variant-numeric:tabular-nums}
+#fbBox{margin:18px 0 6px;padding-top:14px;border-top:1px solid var(--line)}
+#fbBox .lab{margin:0}
+#fbBox .row input{font-size:14px}
+.fbst{display:flex;align-items:flex-start;gap:10px;margin:4px 0}
+.fbst .sdot{position:static;flex:none;width:12px;height:12px;border:0;margin-top:4px}
+.card a{color:var(--accL)}
+.card button.lnk{min-height:0;padding:0;border:0;background:none;color:var(--accL);font:inherit;text-decoration:underline}
+#fbHow .note b{color:var(--ink)}
 .pair{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0}
 .pair>div:last-child{flex:1 1 220px}
 #qr{background:#fff;padding:10px;border-radius:12px;width:200px;height:200px;flex:none}
@@ -356,7 +364,7 @@ details.adv .sg{border-top:0;margin-top:0}
             <label>Hide controls after<select id="s_hide"><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="8">8 s</option></select></label>
             <label class="chkrow"><input type="checkbox" id="s_bgPause"> Pause when the player goes to the background</label>
             <label class="chkrow"><input type="checkbox" id="s_resume"> Resume each video where I stopped</label>
-            <label class="chkrow"><input type="checkbox" id="s_onePlayer"> One player at a time: the player opened last takes over the remote and the others pause (sends an ntfy message each time it opens or comes to the front)</label>
+            <label class="chkrow"><input type="checkbox" id="s_onePlayer"> One player at a time: the player opened last takes over the remote and the others pause (sends a message each time it opens or comes to the front)</label>
             <div class="wide"><button id="setReset">Restore default settings</button> <span class="note">Your pairing and watched marks stay.</span></div>
           </div>
         </details>
@@ -381,8 +389,19 @@ details.adv .sg{border-top:0;margin-top:0}
           <div class="srow"><button class="ib pri" id="test" aria-label="Test the connection to the player"><svg viewBox="0 0 24 24"><path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></svg></button><span class="stat" id="cStat" role="img" aria-label="Player status"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 3h18a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v11h18V5zm6.5 2.2 6 3.3-6 3.3zM6 20h12v2H6z"/></svg><i class="sdot" id="cdot"></i></span><p class="note" id="cstt">Tap to test. Green means the player answered.</p></div>
           <p class="lab">Shortcut URL</p>
           <div class="row"><input id="url" readonly aria-label="Shortcut URL"><button id="copyUrl" class="pri">Copy</button></div>
+          <div id="fbHow" hidden>
+            <p class="note">In the Shortcut’s “Get Contents of URL”, set Method to <b>POST</b> and Request Body to <b>JSON</b>, then add one Text field named <b>c</b> with this value:</p>
+            <div class="row"><input id="fbVal" readonly aria-label="Value of the c field"><button id="copyVal">Copy</button></div>
+            <p class="note">For other buttons, change toggle to pause, play, back5, fwd5, faster or slower.</p>
+          </div>
           <p class="lab">Pairing code</p>
           <div class="row"><input id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Pairing code"><button id="copyCode">Copy</button><button id="restore">Use</button></div>
+        </div>
+        <div id="fbBox">
+          <p class="lab">Firebase: your own free relay, with no daily limit</p>
+          <div class="row"><input id="fbUrl" inputmode="url" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="https://….firebasedatabase.app" aria-label="Firebase database address"><button id="fbUse" class="pri">Use</button></div>
+          <div class="fbst"><i class="sdot" id="fbDot"></i><p class="note" id="fbTxt" aria-live="polite" style="margin:0"></p></div>
+          <p class="note"><a href="firebase.html" target="_blank" rel="noopener">How to set up Firebase</a> · <button class="lnk" id="fbRules">Copy the database rules</button></p>
         </div>
         <div id="usage">
           <p class="lab">ntfy messages used today on this network</p>
@@ -418,7 +437,9 @@ const THEMES={
  teal:['Midnight teal','#0f4c5c','#7fd4d0','#13697d','rgba(10,62,74,.5)','#0b1416','#1c3036','#0f1b1e','#13292e','#0e2e35'],
  forest:['Forest','#1f4d3a','#9ed6b4','#2a6a50','rgba(24,64,48,.5)','#0c1512','#1d3029','#101c18','#152a22','#143326'],
  graphite:['Graphite','#2f3238','#d0d4da','#43474f','rgba(48,50,56,.55)','#121212','#2a2a2a','#181818','#222326','#26282c']};
-const PAIR=/^(studyplay-[a-z0-9]{8,64})\.([a-z0-9]{16,64})(?:~([A-Za-z0-9_-]+))?$/;
+// pairing code: channel.password, then @ and a Firebase database's host when Firebase relays the commands, then ~settings
+const FBH='[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.(?:firebaseio\\.com|firebasedatabase\\.app)';
+const PAIR=new RegExp('^(studyplay-[a-z0-9]{8,64})\\.([a-z0-9]{16,64})(?:@('+FBH+'))?(?:~([A-Za-z0-9_-]+))?$');
 const enc=o=>{try{return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch(e){return ''}};
 const dec=t=>{try{return JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}};
 function clean(o){const r={};if(!o||typeof o!=='object')return r;for(const k in DEF)if(k in o&&typeof o[k]===typeof DEF[k])r[k]=o[k];return r}
@@ -654,22 +675,29 @@ function randTopic(){const a='abcdefghijkmnpqrstuvwxyz23456789',b=new Uint8Array
 let topic=store.get('topic');if(!topic){topic=randTopic();store.set('topic',topic)}
 function randKey(n){const a='abcdefghijkmnpqrstuvwxyz23456789',b=new Uint8Array(n);crypto.getRandomValues(b);return [...b].map(x=>a[x%a.length]).join('')}
 let key=store.get('key');if(!key||!/^[a-z0-9]{16,}$/.test(key)){key=randKey(24);store.set('key',key)}
-// a pairing in the page address (#channel.password) always wins, so a bookmark or Home Screen icon keeps the same pairing for good
-function adopt(code,force){const m=PAIR.exec(String(code).trim().replace(/^.*#/,''));if(!m)return false;const changed=m[1]!==topic;topic=m[1];key=m[2];store.set('topic',topic);store.set('key',key);if(changed||m[3])loadSettings(topic,m[3]?dec(m[3]):null);if(force&&m[3]){S={...DEF,...clean(dec(m[3]))};saveSettings(true)}return true}
+let fb=store.get('fb')||'';if(!new RegExp('^'+FBH+'$').test(fb))fb=''; // host of the Firebase database, '' when not used
+// a pairing in the page address (#channel.password) always wins, so a bookmark or Home Screen icon keeps the same pairing for good.
+// A Firebase address in it wins too; an address without one (a Home Screen icon saved earlier) keeps the Firebase set up here,
+// while a pairing code used on purpose (force) without one goes back to ntfy.
+function adopt(code,force){const m=PAIR.exec(String(code).trim().replace(/^.*#/,''));if(!m)return false;const changed=m[1]!==topic;topic=m[1];key=m[2];store.set('topic',topic);store.set('key',key);
+  if(m[3]||force){fb=m[3]||'';store.set('fb',fb)}
+  if(changed||m[4])loadSettings(topic,m[4]?dec(m[4]):null);if(force&&m[4]){S={...DEF,...clean(dec(m[4]))};saveSettings(true)}return true}
 adopt(decodeURIComponent(location.hash.slice(1)));
-const fullCode=()=>{const d=diffS();return topic+'.'+key+(Object.keys(d).length?'~'+enc(d):'')};
+const pairing=()=>topic+'.'+key+(fb?'@'+fb:'');
+const fullCode=()=>{const d=diffS();return pairing()+(Object.keys(d).length?'~'+enc(d):'')};
 function markUrl(){try{history.replaceState(null,'',location.pathname+location.search+'#'+fullCode())}catch(e){}}
 markUrl();
-const cmdUrl=c=>'https://ntfy.sh/'+topic+'/publish?message='+c+'.'+key;
+// the address the Shortcut calls: ntfy takes the command in the address; Firebase takes it in a POST body {"c":"toggle.password"}
+const cmdUrl=c=>fb?'https://'+fb+'/'+topic+'.json':'https://ntfy.sh/'+topic+'/publish?message='+c+'.'+key;
 const base=()=>location.href.split('#')[0].replace(/index\.html$/,'');
-const setupUrl=()=>base()+'setup.html#'+topic+'.'+key;
-function showTopic(){$('url').value=cmdUrl('toggle');$('code').value=fullCode();try{const q=qrcode(0,'M');q.addData(setupUrl());q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){$('qr').textContent='QR code unavailable'}}
+const setupUrl=()=>base()+'setup.html#'+pairing();
+function showTopic(){$('url').value=cmdUrl('toggle');$('fbHow').hidden=!fb;$('fbVal').value='toggle.'+key;$('code').value=fullCode();$('qr').dataset.url=setupUrl();try{const q=qrcode(0,'M');q.addData(setupUrl());q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){$('qr').textContent='QR code unavailable'}}
 showTopic();
-let conn='wait',gotCmd=false;
+let conn='wait',gotCmd=false,fState='',fWhy='',fNote='';
 function status(c){conn=c;paintStat()}
-function paintStat(){$('dot').className='sdot '+(conn==='bad'?'bad':gotCmd?'ok':conn==='wait'?'wait':'');
-  $('pStat').setAttribute('aria-label',conn==='bad'?'Remote offline':gotCmd?'Remote working':'Waiting for a command');
-  $('stt').textContent=conn==='bad'?'Offline. Reconnecting…':gotCmd?'':'Trigger your Shortcut to test it.'}
+function paintStat(){const c=fb?fState:conn;$('dot').className='sdot '+(c==='bad'?'bad':gotCmd?'ok':c==='wait'?'wait':'');
+  $('pStat').setAttribute('aria-label',c==='bad'?'Remote offline':gotCmd?'Remote working':'Waiting for a command');
+  $('stt').textContent=c==='bad'?(fb?'Firebase is not working. See Firebase below.':'Offline. Reconnecting…'):gotCmd?'':'Trigger your Shortcut to test it.'}
 // warm connection: Server-Sent Events from ntfy, which carry a keepalive event every 45 s (ntfy's WebSocket
 // only sends ping frames that page scripts cannot see), a watchdog that notices a silent (stale) link within a minute,
 // instant reconnect on return/online, and a catch-up of commands sent during a reconnect (older than 15 s are ignored).
@@ -677,12 +705,13 @@ function paintStat(){$('dot').className='sdot '+(conn==='bad'?'bad':gotCmd?'ok':
 let lastId='',lastSeen=0,retryN=0,firstOpen=true;const seen=new Set();const startedAt=Date.now();
 function onMsg(m){lastSeen=Date.now();if(!m||m.event!=='message')return;
   if(m.id){if(seen.has(m.id))return;seen.add(m.id);if(seen.size>300)seen.delete(seen.values().next().value);lastId=m.id}
-  {const raw=String(m.message||'').trim();if(ownSent.has(raw))ownSent.delete(raw);else recvOther++}
-  usageSoon(); // a message on the channel, e.g. a Shortcut press, may have changed this network's count
-  const age=Date.now()-(m.time||0)*1000;if(age>15000)return;
-  const msg=String(m.message||'').trim();
-  if(/^claim-/i.test(msg)&&(m.time||0)*1000<startedAt-2000)return;
-  status('ok');check(msg)}
+  const at=(m.time||0)*1000;if(incoming(m.message,'ntfy',Date.now()-at<=15000,at))status('ok')}
+// every message from either relay: counted, then acted on when fresh (one older than 15 s waited out a reconnect)
+function incoming(raw,via,fresh,at){raw=String(raw||'').trim();
+  if(ownSent.has(raw))ownSent.delete(raw);else{recvOther++;if(via==='ntfy')recvN++}
+  if(via==='ntfy')usageSoon(); // a message on the ntfy channel, e.g. a Shortcut press, may have changed this network's count
+  if(!fresh||/^claim-/i.test(raw)&&at<startedAt-2000)return false;
+  check(raw,via);return true}
 function opened(){retryN=0;lastSeen=Date.now();status('ok','Remote ready');if(firstOpen){firstOpen=false;if(active&&document.visibilityState==='visible')claim()}}
 function retry(){clearTimeout(retryT);status('bad','Offline, retrying');retryT=setTimeout(connect,Math.min(5000,500*2**retryN++))}
 function connect(){
@@ -701,26 +730,83 @@ function connect(){
   }catch(e){es=null;retry()}
 }
 const isOpen=()=>es&&(es.readyState===1);
+// ---- Firebase Realtime Database: an optional relay with no daily message limit, in the user's own free database.
+// A message is a child {c:"command.password"} that a POST adds under /<channel>; its push ID starts with the time it
+// was written. The page listens with Server-Sent Events, which carry a keep-alive event after 30 s of quiet, and
+// deletes each message 20 s after it arrives, so the channel stays nearly empty and a reconnect downloads next to nothing.
+const fbBase=()=>'https://'+fb+'/'+encodeURIComponent(topic);
+const PUSH='-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+function pushTime(id){let t=0;for(let i=0;i<8;i++){const d=PUSH.indexOf(id[i]);if(d<0)return 0;t=t*64+d}return t}
+let fes=null,fGen=0,fRetryT=0,fRetryN=0,fLastSeen=0,fLastId='',fWhere='';const fSeen=new Set(),fDel=new Set();
+const fbOpen=()=>fes&&fes.readyState===1;
+function fbConnect(){clearTimeout(fRetryT);fRetryT=0;if(fes){fes.close();fes=null}const gen=++fGen;
+  if(!fb){fState='';paintFb();paintStat();return}
+  if(fb+'/'+topic!==fWhere){fWhere=fb+'/'+topic;fLastId='';fSeen.clear()}
+  if(!fState)fState='wait';paintFb();paintStat();fLastSeen=Date.now();let first=true; // a known problem stays shown while retrying
+  let ev;try{ev=new EventSource(fbBase()+'.json')}catch(e){fbFail(gen);return}fes=ev;
+  const data=e=>{if(gen!==fGen)return null;fLastSeen=Date.now();try{return JSON.parse(e.data)}catch(x){return null}};
+  ev.addEventListener('put',e=>{const d=data(e);if(!d)return;
+    if(first||d.path==='/'){first=false;fRetryN=0;fState='ok';fWhy='';paintFb();paintStat();fbSnapshot(d.data);return}
+    const id=String(d.path).split('/')[1];if(id&&d.path==='/'+id&&d.data!==null)fbMsg(id,d.data,true)});
+  ev.addEventListener('patch',e=>{const d=data(e);if(d&&d.path==='/'&&d.data)for(const id of Object.keys(d.data).sort())if(d.data[id]!==null)fbMsg(id,d.data[id],true)});
+  ev.addEventListener('keep-alive',e=>data(e));
+  ev.addEventListener('cancel',()=>fbFail(gen)); // the rules stopped allowing this channel
+  ev.onerror=()=>{if(ev.readyState===2)fbFail(gen)}}
+// what the channel held when the link opened: only messages after the last one seen, from the last 15 s, are acted on
+function fbSnapshot(d){if(!d||typeof d!=='object')return;const now=Date.now();
+  for(const id of Object.keys(d).sort())fbMsg(id,d[id],!!fLastId&&id>fLastId&&now-pushTime(id)<=15000)}
+function fbMsg(id,val,fresh){if(fSeen.has(id))return;fSeen.add(id);if(fSeen.size>300)fSeen.delete(fSeen.values().next().value);
+  if(id>fLastId)fLastId=id;const t=pushTime(id);fbForget(id,Date.now()-t>20000?0:20000);
+  incoming(val&&typeof val==='object'?val.c:val,'fb',fresh,fresh?Date.now():t)}
+function fbForget(id,wait){if(fDel.has(id))return;fDel.add(id);if(fDel.size>300)fDel.delete(fDel.values().next().value);
+  const at=fbBase()+'/'+encodeURIComponent(id)+'.json';setTimeout(()=>fetch(at,{method:'DELETE'}).catch(()=>{}),wait)}
+// the link failed: ask Firebase why, in plain words, then try again (1 s, 2 s, 4 s … up to every 30 s)
+async function fbFail(gen){if(gen!==fGen)return;if(fes){fes.close();fes=null}
+  let why='',st='bad';
+  try{const r=await fetch(fbBase()+'.json?shallow=true',{cache:'no-store'});
+    if(r.ok){st='wait';why=''}else{let e='';try{e=String((await r.json()).error||'')}catch(x){}
+      why=r.status===401?'Firebase refused: the database rules don’t allow this yet. In your database’s Rules tab, paste the rules (Copy the database rules, below) and tap Publish.':
+        r.status===404&&(!e||/^404/.test(e))?'No Firebase database at this address. Copy the address again from the Data tab of your database.':'Firebase: '+(e||'error '+r.status)}}
+  catch(e){why='Cannot reach Firebase. Check the internet connection.'}
+  if(gen!==fGen)return;fState=st;fWhy=why;paintFb();paintStat();
+  fRetryT=setTimeout(()=>{fRetryT=0;fbConnect()},Math.min(30000,1000*2**fRetryN++))}
+function paintFb(){$('fbDot').className='sdot '+(fNote||fState==='bad'?'bad':!fb?'':fState==='ok'?'ok':'wait');
+  $('fbTxt').textContent=fNote||(fState==='bad'&&fWhy)||(!fb?'Not set up. Commands go through ntfy.sh, which allows 250 messages a day per network.':
+    fState==='ok'?'Connected. Commands go through Firebase, with no daily limit. ntfy.sh still works as a backup.':'Connecting to Firebase…');
+  if(!fNote&&document.activeElement!==$('fbUrl'))$('fbUrl').value=fb?'https://'+fb:''}
+function parseFb(t){t=String(t||'').trim();if(!t)return '';
+  try{const h=new URL(/^[a-z]+:\/\//i.test(t)?t:'https://'+t).hostname.toLowerCase();return new RegExp('^'+FBH+'$').test(h)?h:null}catch(e){return null}}
+function setFb(h){fNote='';fb=h;store.set('fb',fb);fRetryN=0;fState=fb?'wait':'';fWhy='';saveSettings(true);showTopic();fbConnect()}
+$('fbUse').onclick=()=>{const h=parseFb($('fbUrl').value);
+  if(h===null){fNote='That is not a Firebase database address. It ends in firebasedatabase.app or firebaseio.com: copy it from the Data tab of your database.';paintFb();return}
+  setFb(h)};
+$('fbUrl').addEventListener('keydown',e=>{if(e.key==='Enter')$('fbUse').click()});
+const FB_RULES=JSON.stringify({rules:{$channel:{'.read':"$channel.beginsWith('studyplay-')",$msg:{'.write':"$channel.beginsWith('studyplay-')",
+  '.validate':"newData.child('c').isString() && newData.child('c').val().length < 200",$field:{'.validate':"$field === 'c'"}}}}},null,2);
+$('fbRules').onclick=e=>copy(FB_RULES,e.currentTarget);
+$('copyVal').onclick=e=>copy($('fbVal').value,e.currentTarget);
 let rejected=0;
 function same(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
-function check(msg){const i=msg.lastIndexOf('.');const c=i>0?msg.slice(0,i).toLowerCase():'',k=i>0?msg.slice(i+1):'';
-  if(same(k,key)){cmd(c);return}
+function check(msg,via){const i=msg.lastIndexOf('.');const c=i>0?msg.slice(0,i).toLowerCase():'',k=i>0?msg.slice(i+1):'';
+  if(same(k,key)){cmd(c,via);return}
   rejected++;$('rej').textContent='Ignored '+rejected+' command'+(rejected>1?'s':'')+' without the right password since this page opened.';flash('Ignored a command without the password')}
 // ---- one active player: the newest one to open, come to the front or be tapped takes over ----
 const me=randKey(10);let active=true,lastClaim=0;
 // every message this page publishes goes through pub(), so the Remote panel can tell this device's messages apart
-let sent=0,recvOther=0;const ownSent=new Set();
-function pub(body){const full=body+'.'+key;ownSent.add(full);if(ownSent.size>50)ownSent.delete(ownSent.values().next().value);
-  return fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:full}).then(r=>{if(r.ok)sent++;usageSoon();return r})}
+// (sentN and recvN are ntfy's alone, to explain ntfy's count). Firebase sends when set up; an answer goes back the way the question came.
+let sent=0,recvOther=0,sentN=0,recvN=0;const ownSent=new Set();
+function pub(body,via){via=via||(fb?'fb':'ntfy');const full=body+'.'+key;ownSent.add(full);if(ownSent.size>50)ownSent.delete(ownSent.values().next().value);
+  const q=via==='fb'?fetch(fbBase()+'.json',{method:'POST',body:JSON.stringify({c:full})}):fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:full});
+  return q.then(r=>{if(r.ok){sent++;if(via==='ntfy')sentN++}if(via==='ntfy')usageSoon();return r})}
 // with "One player at a time" off (the default) the player never claims and ignores other players' claims
 function claim(){if(role==='controller')return;active=true;$('standby').classList.remove('on');if(!S.onePlayer||Date.now()-lastClaim<1500)return;lastClaim=Date.now();pub('claim-'+me).catch(()=>{})}
 function standby(){active=false;v.pause();$('standby').classList.add('on')}
 $('useHere').onclick=()=>{claim();showUI()};
-function cmd(c){
+function cmd(c,via){
   if(role==='controller'){if(c.startsWith('pong-')&&c.slice(5)===pingId){pingId='';clearTimeout(pingT);$('cdot').className='sdot ok';$('cstt').textContent='';flash('The player answered')}return}
   if(c.startsWith('claim-')){if(S.onePlayer&&c.slice(6)!==me)standby();return}
   if(!active||c.startsWith('pong-'))return;
-  if(c.startsWith('ping-')){pub('pong-'+c.slice(5)).catch(()=>{});gotCmd=true;paintStat();flash('Test from the controller received');return}
+  if(c.startsWith('ping-')){pub('pong-'+c.slice(5),via).catch(()=>{});gotCmd=true;paintStat();flash('Test from the controller received');return}
   // remote commands show nothing on the player (no controls, seek bar or message), so nothing covers text in the video
   const wasPlaying=!v.paused;
   if(c==='toggle'||c==='playpause')toggle();
@@ -734,14 +820,15 @@ function cmd(c){
   quietPause=wasPlaying&&v.paused;
   gotCmd=true;paintStat();
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){connect();if(active)claim();if(!v.paused)wake(true)}else if(S.bgPause){v.pause()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){connect();if(fb)fbConnect();if(active)claim();if(!v.paused)wake(true)}else if(S.bgPause){v.pause()}});
 window.addEventListener('pagehide',()=>{if(S.bgPause)v.pause()});
-window.addEventListener('pageshow',e=>{if(e.persisted)connect()});
-window.addEventListener('online',connect);
-window.addEventListener('focus',()=>{if(!isOpen())connect()});
-// ntfy sends a keepalive every 45 s; 60 s of silence means the link went stale
-setInterval(()=>{if(document.visibilityState!=='visible')return;if(!es||es.readyState>1||Date.now()-lastSeen>60000)connect()},5000);
-connect();
+window.addEventListener('pageshow',e=>{if(e.persisted){connect();if(fb)fbConnect()}});
+window.addEventListener('online',()=>{connect();if(fb)fbConnect()});
+window.addEventListener('focus',()=>{if(!isOpen())connect();if(fb&&!fbOpen()&&!fRetryT)fbConnect()});
+// ntfy sends a keepalive every 45 s and Firebase one after 30 s of quiet: 60 s and 70 s of silence mean the link went stale
+setInterval(()=>{if(document.visibilityState!=='visible')return;if(!es||es.readyState>1||Date.now()-lastSeen>60000)connect();
+  if(fb&&!fRetryT&&(!fes||fes.readyState>1||Date.now()-fLastSeen>70000))fbConnect()},5000);
+connect();fbConnect();
 
 // ---------- settings sheet ----------
 $('close').onclick=()=>$('sheet').classList.remove('on');
@@ -750,17 +837,17 @@ let confirmT=0;
 const NPT='New channel and password. The controller stops working until you scan the new QR code with it.';
 function npReset(){const b=$('newPair');delete b.dataset.sure;b.classList.remove('sure');$('npTxt').textContent=NPT;$('npTxt').classList.remove('warn')}
 $('newPair').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.classList.add('sure');$('npTxt').textContent='Tap again to confirm. Your current controller will need to scan the new QR code.';$('npTxt').classList.add('warn');clearTimeout(confirmT);confirmT=setTimeout(npReset,5000);return}
-  clearTimeout(confirmT);npReset();gotCmd=false;paintStat();topic=randTopic();key=randKey(24);store.set('topic',topic);store.set('key',key);saveSettings(true);markUrl();showTopic();connect();flash('New pairing: set up your Shortcut again')};
-$('restore').onclick=()=>{const t=$('code').value;if(t.trim()===fullCode()){flash('Already using this pairing');return}if(adopt(t,true)){markUrl();showTopic();connect();applyAll();flash('Pairing and settings restored')}else flash('That pairing code is not valid')};
+  clearTimeout(confirmT);npReset();gotCmd=false;paintStat();topic=randTopic();key=randKey(24);store.set('topic',topic);store.set('key',key);saveSettings(true);markUrl();showTopic();connect();fbConnect();flash('New pairing: set up your Shortcut again')};
+$('restore').onclick=()=>{const t=$('code').value;if(t.trim()===fullCode()){flash('Already using this pairing');return}if(adopt(t,true)){markUrl();showTopic();connect();fbConnect();applyAll();flash('Pairing and settings restored')}else flash('That pairing code is not valid')};
 $('copyCode').onclick=e=>copy(fullCode(),e.currentTarget);
 async function copy(t,b){try{await navigator.clipboard.writeText(t);const o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1200)}catch(e){$('url').select();flash('Select and copy by hand')}}
 $('copyUrl').onclick=e=>copy(cmdUrl('toggle'),e.currentTarget);
 let pingId='',pingT=0;
-$('test').onclick=()=>{pingId=randKey(8);$('cdot').className='sdot wait';$('cstt').textContent='Waiting for the player…';clearTimeout(pingT);
+$('test').onclick=()=>{const via=fb?'fb':'ntfy';pingId=randKey(8);$('cdot').className='sdot wait';$('cstt').textContent='Waiting for the player…';clearTimeout(pingT);
   pingT=setTimeout(()=>{if(!pingId)return;pingId='';$('cdot').className='sdot bad';$('cstt').textContent='No answer. Open the player on the playback device and keep it in front.'},8000);
-  pub('ping-'+pingId)
+  pub('ping-'+pingId,via)
     .then(async r=>{if(r.ok||!pingId)return;const j=await r.json().catch(()=>({}));clearTimeout(pingT);pingId='';$('cdot').className='sdot bad';
-      $('cstt').textContent=j.code===42908?await quotaMsg():'ntfy refused the message'+(j.error?': '+j.error:'.')})
+      $('cstt').textContent=j.code===42908?await quotaMsg():(via==='fb'?'Firebase':'ntfy')+' refused the message'+(j.error?': '+j.error:'.')+(via==='fb'&&r.status===401?' Check the database rules.':'')})
     .catch(()=>{clearTimeout(pingT);pingId='';$('cdot').className='sdot bad';$('cstt').textContent='Could not send. Check the internet connection.'})};
 // ntfy.sh answers 429 with code 42908 once a network has published its 250 messages for the day
 async function quotaMsg(){let t='';try{const a=await (await fetch('https://ntfy.sh/v1/account',{cache:'no-store'})).json();if(a.stats&&a.stats.reset_at)t=' It resets '+when(a.stats.reset_at*1000)+'.'}catch(e){}
@@ -789,7 +876,7 @@ async function readUsage(){if(uBusy)return;uBusy=true;const ac=new AbortControll
     if(!lim)throw new Error('no limit in the reply');
     const reset=(Number(s.reset_at)||0)*1000,used=Math.max(uMax.get(reset)||0,s.messages|0);
     uMax.set(reset,used);if(uMax.size>20)uMax.delete(uMax.keys().next().value);
-    const u={used,limit:lim,left:Math.max(0,lim-used),reset,sent,recv:recvOther};
+    const u={used,limit:lim,left:Math.max(0,lim-used),reset,sent:sentN,recv:recvN};
     explain(uPrev,u);uPrev=u;uAt=Date.now();uErr=false}
   catch(e){uErr=true}
   finally{clearTimeout(to);uBusy=false;uDue=Date.now()+10000;paintUsage()}}
@@ -828,7 +915,7 @@ if(role==='controller'&&/[?&]as=controller/.test(location.search))setTimeout(()=
 showUI();
 
 // ---------- auto-update: checks version.json; reloads by itself when no video is loaded ----------
-const VERSION='2026-12-08.5';let newVer='';
+const VERSION='2026-12-08.6';let newVer='';
 function doUpdate(){store.set('updated','1');location.replace(location.pathname+'?v='+encodeURIComponent(newVer)+location.hash)}
 const when=t=>{const d=new Date(+t),n=new Date(),hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'at '+hm:d.toLocaleDateString([],{day:'numeric',month:'short'})+', '+hm};
 let showVer=false,latest=false,updState='';

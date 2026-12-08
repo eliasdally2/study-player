@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Firebase for the remote</title>
+<style>
+/* same dark console as the player and the remote setup page */
+:root{--bg:#000;--bar:#0b1118;--line:#1c2b3d;--ink:#f2f2f2;--dim:#9a9ca3;--acc:#0b4f91;--accL:#7fb3e6;--ok:#3ccf6e;--bad:#ff5a4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Helvetica Neue",Helvetica,Arial,-apple-system,sans-serif;padding:max(24px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 40px max(18px,env(safe-area-inset-left))}
+main{max-width:640px;margin:0 auto}
+h1{font-size:34px;line-height:1.1;margin:8px 0 6px}
+h2{font-size:20px;margin:0 0 6px}
+p,li{color:#c9cbd1}
+b{color:var(--ink)}
+a{color:var(--accL)}
+.box{background:#0a1a2e;border:1px solid var(--line);border-radius:16px;padding:16px;margin:18px 0}
+textarea{width:100%;font:14px/1.4 ui-monospace,Menlo,monospace;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d0e10;color:var(--ink);resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+button{min-height:48px;border-radius:12px;border:0;background:var(--acc);color:#fff;font:600 16px/1 "Helvetica Neue",Helvetica,Arial,-apple-system,sans-serif;padding:0 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accL);outline-offset:2px}
+ol{padding-left:22px}li{margin:6px 0}
+.note{font-size:14px;color:var(--dim)}
+.ok{color:var(--ok)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Firebase for the remote</h1>
+  <p>Your own free Firebase database carries the remote’s commands, with no daily limit on messages. It takes about 5 minutes in any browser (iPhone, iPad or Mac), and nothing is installed.</p>
+
+  <div class="box">
+    <h2>1. Create a project</h2>
+    <ol>
+      <li>Open <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">console.firebase.google.com</a> and sign in with your Google account.</li>
+      <li>Create a project and give it a name, such as <b>study-player</b>. Google Analytics is not needed, so you can turn it off.</li>
+    </ol>
+  </div>
+
+  <div class="box">
+    <h2>2. Create the database</h2>
+    <ol>
+      <li>In the menu, open <b>Databases &amp; Storage</b>, then <b>Realtime Database</b>. (In some versions of the console it is under <b>Build</b>.)</li>
+      <li>Tap <b>Create database</b> and choose a location near you.</li>
+      <li>Choose <b>Start in locked mode</b> and tap <b>Enable</b>.</li>
+    </ol>
+  </div>
+
+  <div class="box">
+    <h2>3. Set the rules</h2>
+    <p>Open the <b>Rules</b> tab, replace everything there with these rules, and tap <b>Publish</b>.</p>
+    <textarea id="rules" rows="15" wrap="off" readonly spellcheck="false" aria-label="Database rules"></textarea>
+    <div class="row"><button id="copy">Copy rules</button><span id="msg" class="note" aria-live="polite"></span></div>
+    <p class="note">Like ntfy.sh, these rules let any device that knows a channel’s name leave short messages in it. The player only acts on messages that carry your password. Firebase may warn that the rules are public: that is expected.</p>
+  </div>
+
+  <div class="box">
+    <h2>4. Connect the player</h2>
+    <ol>
+      <li>On the <b>Data</b> tab, copy the database address shown at the top. It ends in <b>firebasedatabase.app</b> or <b>firebaseio.com</b>.</li>
+      <li>On the player, open <b>Remote</b>, paste the address under <b>Firebase</b> and tap <b>Use</b>. The dot turns green once it is connected.</li>
+    </ol>
+  </div>
+
+  <div class="box">
+    <h2>5. Update the remote</h2>
+    <ol>
+      <li>Scan the player’s QR code (it changed) with the iPhone’s Camera.</li>
+      <li>The page that opens gives the new Shortcut URL and the value for the <b>c</b> field. In each Shortcut’s <b>Get Contents of URL</b>: paste the URL, set <b>Method</b> to <b>POST</b> and <b>Request Body</b> to <b>JSON</b>, then add a Text field named <b>c</b> with the value.</li>
+      <li>Tap <b>Open the controller panel</b> and then the Test button: green means the player answered through Firebase.</li>
+    </ol>
+  </div>
+
+  <p class="note">Firebase’s free plan allows 100 devices connected at once and 10 GB downloaded a month. A press is well under 1 KB and is deleted 20 seconds after it arrives, so normal use stays far below that. The player keeps listening on ntfy.sh too, so a Shortcut that still uses the old ntfy URL keeps working.</p>
+</main>
+<script>
+{
+// the same rules as the player's "Copy the database rules" (tests check that the two match)
+const RULES=JSON.stringify({rules:{$channel:{'.read':"$channel.beginsWith('studyplay-')",$msg:{'.write':"$channel.beginsWith('studyplay-')",
+  '.validate':"newData.child('c').isString() && newData.child('c').val().length < 200",$field:{'.validate':"$field === 'c'"}}}}},null,2);
+const $=id=>document.getElementById(id);
+$('rules').value=RULES;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(RULES);$('msg').textContent='Copied.';$('msg').className='note ok'}
+  catch(e){$('rules').focus();$('rules').select();$('msg').textContent='Select the text and copy it by hand.';$('msg').className='note'}};
+}
+</script>
+</body>
+</html>

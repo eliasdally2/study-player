@@ -22,7 +22,7 @@ p,li{color:#c9cbd1}
 .lab{font-weight:650;margin:0 0 8px;color:var(--ink)}
 textarea{width:100%;font:15px/1.4 ui-monospace,Menlo,monospace;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d0e10;color:var(--ink);resize:none}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:#13233a;color:var(--ink);font:600 16px/1 inherit;padding:0 16px;cursor:pointer}
+button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:#13233a;color:var(--ink);font:600 16px/1 "Helvetica Neue",Helvetica,Arial,-apple-system,sans-serif;padding:0 16px;cursor:pointer}
 button.pri{background:var(--acc);color:#fff;border:0}
 a.btn{display:inline-flex;align-items:center;min-height:48px;border-radius:12px;padding:0 18px;font-weight:600;text-decoration:none;background:var(--acc);color:#fff}
 [hidden]{display:none!important}
@@ -41,6 +41,17 @@ ol{padding-left:22px}li{margin:6px 0}
       <p class="lab">Shortcut URL</p>
       <textarea id="url" rows="3" readonly></textarea>
       <div class="row"><button class="pri" id="copy">Copy URL</button></div>
+      <div id="how" hidden>
+        <p>Commands go through your Firebase database. In the Shortcut’s <b>Get Contents of URL</b> action:</p>
+        <ol>
+          <li>Paste the URL above.</li>
+          <li>Tap <b>Show More</b>, set <b>Method</b> to <b>POST</b> and <b>Request Body</b> to <b>JSON</b>.</li>
+          <li>Tap <b>Add new field</b>, choose <b>Text</b>, name it <b>c</b> and paste this value:</li>
+        </ol>
+        <textarea id="val" rows="1" readonly></textarea>
+        <div class="row"><button id="copyVal">Copy value</button></div>
+        <p class="note">For other buttons, change toggle to pause, play, back5, fwd5, faster or slower.</p>
+      </div>
     </div>
     <div class="box">
       <p class="lab">Pairing code</p>
@@ -55,17 +66,20 @@ ol{padding-left:22px}li{margin:6px 0}
 <script>
 {
 const $=id=>document.getElementById(id);
-const m=/^(studyplay-[a-z0-9]{8,64})\.([a-z0-9]{16,64})$/.exec(decodeURIComponent(location.hash.slice(1)));
+// channel.password, then @ and the Firebase database's host when Firebase relays the commands (settings after ~ are left to the player)
+const m=/^(studyplay-[a-z0-9]{8,64})\.([a-z0-9]{16,64})(?:@([a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:firebaseio\.com|firebasedatabase\.app)))?(?:~[A-Za-z0-9_-]+)?$/.exec(decodeURIComponent(location.hash.slice(1)));
 if(!m){$('ok').hidden=true;$('err').hidden=false}
 else{
-  const topic=m[1],key=m[2];
-  $('url').value='https://ntfy.sh/'+topic+'/publish?message=toggle.'+key;$('code').value=topic+'.'+key;
-  try{localStorage.setItem('role','controller');localStorage.setItem('topic',topic);localStorage.setItem('key',key)}catch(e){}
-  $('open').href='./?as=controller#'+topic+'.'+key;
+  const topic=m[1],key=m[2],fb=m[3]||'',code=topic+'.'+key+(fb?'@'+fb:'');
+  $('url').value=fb?'https://'+fb+'/'+topic+'.json':'https://ntfy.sh/'+topic+'/publish?message=toggle.'+key;$('code').value=code;
+  $('how').hidden=!fb;$('val').value='toggle.'+key;
+  try{localStorage.setItem('role','controller');localStorage.setItem('topic',topic);localStorage.setItem('key',key);localStorage.setItem('fb',fb)}catch(e){}
+  $('open').href='./?as=controller#'+code;
   const say=(t,c)=>{$('msg').textContent=t;$('msg').className='note '+(c||'')};
   async function copy(t,el){try{await navigator.clipboard.writeText(t);say('Copied.','ok')}catch(e){el.focus();el.select();say('Select the text and copy it by hand.')}}
   $('copy').onclick=()=>copy($('url').value,$('url'));
   $('copyCode').onclick=()=>copy($('code').value,$('code'));
+  $('copyVal').onclick=()=>copy($('val').value,$('val'));
 }
 }
 </script>
