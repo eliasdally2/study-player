@@ -12,13 +12,13 @@ const log = t => t.page.$$eval('#qLog li', lis => lis.map(li => li.textContent))
 test('the Remote panel shows how many ntfy messages this network has used today', async () => {
   const t = await openPage();
   try {
-    (await t.fake.counter()).used += 12; // 12 sent earlier today, plus the player's claim when it opened
+    (await t.fake.counter()).used += 12; // 12 sent earlier today
     await openPanel(t);
     await t.advance(2000);
-    assert.strictEqual(await text(t, '#qNum'), '13 / 250');
-    assert.match(await text(t, '#qTxt'), /^237 left · resets .*\d\d:\d\d.* · checked /);
-    assert.match(await text(t, '#qMine'), /This device has sent 1 message since it opened/);
-    assert.strictEqual(t.fake.published.length, 1, 'checking the count published something');
+    assert.strictEqual(await text(t, '#qNum'), '12 / 250');
+    assert.match(await text(t, '#qTxt'), /^238 left · resets .*\d\d:\d\d.* · checked /);
+    assert.match(await text(t, '#qMine'), /This device has sent 0 messages since it opened/);
+    assert.deepStrictEqual(t.fake.published, [], 'checking the count published something');
   } finally { await t.close() }
 });
 
@@ -29,13 +29,45 @@ test("the count updates while the panel is open, and the Shortcut's presses are 
     await t.advance(2000);
     for (let i = 0; i < 3; i++) await t.fake.shortcut('toggle');
     await t.advance(12000);
+    assert.strictEqual(await text(t, '#qNum'), '3 / 250');
+    assert.match((await log(t))[0], /\+3 from another device on this channel, such as your Shortcut/);
+    await t.page.click('#close'); // Settings is behind the Remote panel
+    await t.setOnePlayer(true); // turning it on claims the remote: 1 message from this device
+    await openPanel(t);
+    await t.advance(3000);
     assert.strictEqual(await text(t, '#qNum'), '4 / 250');
-    assert.match((await log(t))[0], /\+3 from another device or app on this network/);
-    await t.background(); await t.advance(5000); await t.foreground(); // coming back claims the remote: 1 message
-    await t.advance(12000);
-    assert.strictEqual(await text(t, '#qNum'), '5 / 250');
     assert.match((await log(t))[0], /\+1 from this device/);
-    assert.match(await text(t, '#qMine'), /sent 2 messages/);
+    assert.match(await text(t, '#qMine'), /sent 1 message since/);
+  } finally { await t.close() }
+});
+
+test("another ntfy.sh server's lower count does not move the number back or log a change", async () => {
+  const t = await openPage();
+  try {
+    (await t.fake.counter()).used = 5;
+    await openPanel(t);
+    await t.advance(2000);
+    assert.strictEqual(await text(t, '#qNum'), '5 / 250');
+    t.fake.otherServers = [2, 5, 2, 0]; // the next reads are answered by servers that counted less
+    for (let i = 0; i < 4; i++) { await t.advance(10000); assert.strictEqual(await text(t, '#qNum'), '5 / 250', 'moved back on read ' + (i + 1)) }
+    assert.deepStrictEqual(await log(t), [], 'logged a change that did not happen');
+    t.fake.otherServers = [8]; // a server that counted more, with no message seen on the channel
+    await t.advance(10000);
+    assert.strictEqual(await text(t, '#qNum'), '8 / 250');
+    assert.match((await log(t))[0], /\+3 not seen on this channel: another app on this network, or the count of another ntfy\.sh server/);
+  } finally { await t.close() }
+});
+
+test("below 25 the panel explains that ntfy.sh's servers count separately", async () => {
+  const t = await openPage();
+  try {
+    (await t.fake.counter()).used = 5;
+    await openPanel(t);
+    await t.advance(2000);
+    assert.match(await text(t, '#qSrv'), /Below 25, ntfy\.sh’s servers each keep their own count/);
+    (await t.fake.counter()).used = 30;
+    await t.advance(12000);
+    assert.strictEqual(await text(t, '#qSrv'), '');
   } finally { await t.close() }
 });
 

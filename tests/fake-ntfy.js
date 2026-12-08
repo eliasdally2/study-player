@@ -37,7 +37,7 @@ class FakeNtfy {
     this.published = []; this.connections = 0; this.accountReads = 0; this.sse = new Set(); this.ws = new Set();
     this.silent = false; this.id = 0; this.now = async () => Date.now();
     this.address = 'home'; // the network address the page's requests come from
-    this.counters = new Map(); this.nextOffset = 5;
+    this.counters = new Map(); this.nextOffset = 5; this.otherServers = [];
   }
   async counter(address = this.address) { // like ntfy: one counter per address, whose day ends at a fixed time
     const now = Math.floor((await this.now()) / 1000);
@@ -69,8 +69,11 @@ class FakeNtfy {
     if (url.pathname === '/v1/account') {
       this.accountReads++;
       const c = await this.counter();
+      // ntfy.sh runs on several servers, which keep separate counts below 25: a test can make the next
+      // reads come from servers that have counted other numbers for the same address
+      const used = this.otherServers.length ? this.otherServers.shift() : c.used;
       res.writeHead(200, { ...cors, 'content-type': 'application/json' });
-      return res.end(JSON.stringify({ username: '*', role: 'anonymous', limits: { basis: 'ip', messages: LIMIT }, stats: { messages: c.used, messages_remaining: LIMIT - c.used, reset_at: c.reset } }));
+      return res.end(JSON.stringify({ username: '*', role: 'anonymous', limits: { basis: 'ip', messages: LIMIT }, stats: { messages: used, messages_remaining: LIMIT - used, reset_at: c.reset } }));
     }
     if (/\/sse$/.test(url.pathname)) {
       this.connections++;
@@ -136,6 +139,12 @@ async function openPage({ role = 'player', query = '', context = {} } = {}) {
     }
   };
   t.claims = () => fake.published.filter(b => b.startsWith('claim-')).length;
+  t.setOnePlayer = async on => { // Settings → Advanced → "One player at a time", as a person would
+    await page.evaluate(() => { document.getElementById('setBtn').click(); document.getElementById('adv').open = true });
+    await page.setChecked('#s_onePlayer', on);
+    await page.evaluate(() => document.getElementById('setDone').click());
+    await t.advance(1000);
+  };
   t.background = () => page.evaluate(() => { window.__visible = false; document.dispatchEvent(new Event('visibilitychange')) });
   t.foreground = () => page.evaluate(() => { window.__visible = true; document.dispatchEvent(new Event('visibilitychange')) });
   t.openController = async () => { // a second device on the same channel, on the real clock

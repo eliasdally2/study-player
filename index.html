@@ -155,7 +155,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 .opt small{font-weight:400;font-size:12px;color:#b9cde3}
 .sg select,.sg input[type=text],.sg input:not([type]),.sg input[inputmode]{font:16px/1.2 var(--ff);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0d0e10;color:var(--ink);min-height:44px}
 .sg label.chkrow{display:flex;align-items:center;gap:10px;grid-column:1/-1}
-.sg input[type=checkbox]{width:22px;height:22px;accent-color:var(--accL)}
+.sg input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--accL)}
 #setBtn{margin-left:auto}
 .opts.th{grid-template-columns:repeat(5,1fr)}
 .opts.th .opt{padding:5px}
@@ -197,7 +197,7 @@ details.adv .sg{border-top:0;margin-top:0}
 .qbar u{display:block;height:100%;width:0;background:var(--accL);transition:width .4s}
 .qbar.low u{background:#ffb4a8}.qbar.out u{background:var(--bad)}
 #qNum{font:600 15px/1 var(--ff);color:var(--ink);font-variant-numeric:tabular-nums}
-#qWarn:empty,#qLog:empty{display:none}
+#qWarn:empty,#qSrv:empty,#qLog:empty{display:none}
 #qLog{list-style:none;margin:8px 0 0;padding:0}
 .card #qLog li{font-size:13px;color:var(--dim);margin:3px 0}
 #qLog time{color:var(--ink);margin-right:6px;font-variant-numeric:tabular-nums}
@@ -356,6 +356,7 @@ details.adv .sg{border-top:0;margin-top:0}
             <label>Hide controls after<select id="s_hide"><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="8">8 s</option></select></label>
             <label class="chkrow"><input type="checkbox" id="s_bgPause"> Pause when the player goes to the background</label>
             <label class="chkrow"><input type="checkbox" id="s_resume"> Resume each video where I stopped</label>
+            <label class="chkrow"><input type="checkbox" id="s_onePlayer"> One player at a time: the player opened last takes over the remote and the others pause (sends an ntfy message each time it opens or comes to the front)</label>
             <div class="wide"><button id="setReset">Restore default settings</button> <span class="note">Your pairing and watched marks stay.</span></div>
           </div>
         </details>
@@ -388,6 +389,7 @@ details.adv .sg{border-top:0;margin-top:0}
           <div class="qrow"><div class="qbar" id="qBar" role="meter" aria-label="ntfy messages used today" aria-valuemin="0" aria-valuemax="250" aria-valuenow="0"><u id="qFill"></u></div><b id="qNum">…</b></div>
           <p class="note" id="qTxt">Checking…</p>
           <p class="note warn" id="qWarn"></p>
+          <p class="note" id="qSrv"></p>
           <p class="note" id="qMine"></p>
           <ul id="qLog" aria-live="polite"></ul>
         </div>
@@ -408,7 +410,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 // ---------- personal settings, saved with the pairing ----------
 if(/[?&]as=controller/.test(location.search))store.set('role','controller');
 let role=store.get('role')||'';
-const DEF={startSpeed:'last',step:0.1,presets:'1, 1.25, 1.5, 2, 2.25, 2.5',skip:5,label:3,scrub:120,volSens:'normal',startVol:'last',startFit:'last',hide:3,theme:'blue',bgPause:true,resume:true};
+const DEF={startSpeed:'last',step:0.1,presets:'1, 1.25, 1.5, 2, 2.25, 2.5',skip:5,label:3,scrub:120,volSens:'normal',startVol:'last',startFit:'last',hide:3,theme:'blue',bgPause:true,resume:true,onePlayer:false};
 // themes follow dark-UI practice: blue-tinted dark surfaces (not pure black), one deep fill colour and one light, desaturated accent for text and the seek bar
 const THEMES={
  blue:['Navy (default)','#003b73','#7fb3e6','#0b4f91','rgba(0,40,82,.5)','#0b1118','#1c2b3d','#0f1824','#13233a','#0d2440'],
@@ -674,6 +676,7 @@ function paintStat(){$('dot').className='sdot '+(conn==='bad'?'bad':gotCmd?'ok':
 let lastId='',lastSeen=0,retryN=0,firstOpen=true;const seen=new Set();const startedAt=Date.now();
 function onMsg(m){lastSeen=Date.now();if(!m||m.event!=='message')return;
   if(m.id){if(seen.has(m.id))return;seen.add(m.id);if(seen.size>300)seen.delete(seen.values().next().value);lastId=m.id}
+  {const raw=String(m.message||'').trim();if(ownSent.has(raw))ownSent.delete(raw);else recvOther++}
   usageSoon(); // a message on the channel, e.g. a Shortcut press, may have changed this network's count
   const age=Date.now()-(m.time||0)*1000;if(age>15000)return;
   const msg=String(m.message||'').trim();
@@ -705,14 +708,16 @@ function check(msg){const i=msg.lastIndexOf('.');const c=i>0?msg.slice(0,i).toLo
 // ---- one active player: the newest one to open, come to the front or be tapped takes over ----
 const me=randKey(10);let active=true,lastClaim=0;
 // every message this page publishes goes through pub(), so the Remote panel can tell this device's messages apart
-let sent=0;
-function pub(body){return fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:body+'.'+key}).then(r=>{if(r.ok)sent++;usageSoon();return r})}
-function claim(){if(role==='controller')return;active=true;$('standby').classList.remove('on');if(Date.now()-lastClaim<1500)return;lastClaim=Date.now();pub('claim-'+me).catch(()=>{})}
+let sent=0,recvOther=0;const ownSent=new Set();
+function pub(body){const full=body+'.'+key;ownSent.add(full);if(ownSent.size>50)ownSent.delete(ownSent.values().next().value);
+  return fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:full}).then(r=>{if(r.ok)sent++;usageSoon();return r})}
+// with "One player at a time" off (the default) the player never claims and ignores other players' claims
+function claim(){if(role==='controller')return;active=true;$('standby').classList.remove('on');if(!S.onePlayer||Date.now()-lastClaim<1500)return;lastClaim=Date.now();pub('claim-'+me).catch(()=>{})}
 function standby(){active=false;v.pause();$('standby').classList.add('on')}
 $('useHere').onclick=()=>{claim();showUI()};
 function cmd(c){
   if(role==='controller'){if(c.startsWith('pong-')&&c.slice(5)===pingId){pingId='';clearTimeout(pingT);$('cdot').className='sdot ok';$('cstt').textContent='';flash('The player answered')}return}
-  if(c.startsWith('claim-')){if(c.slice(6)!==me)standby();return}
+  if(c.startsWith('claim-')){if(S.onePlayer&&c.slice(6)!==me)standby();return}
   if(!active||c.startsWith('pong-'))return;
   if(c.startsWith('ping-')){pub('pong-'+c.slice(5)).catch(()=>{});gotCmd=true;paintStat();flash('Test from the controller received');return}
   if(c==='toggle'||c==='playpause')toggle();
@@ -761,7 +766,9 @@ async function quotaMsg(){let t='';try{const a=await (await fetch('https://ntfy.
 // and is not rate limited; checked every 10 s and right after a message, only while the panel is open and on screen.
 // ntfy keeps one counter per network address, and each address's day ends at its own fixed time of day, so a reset
 // time that moves by anything but whole days means this device now reaches ntfy from another address.
-const DAYMS=864e5;let uPrev=null,uAt=0,uDue=0,uBusy=false,uErr=false,uTimer=0;const uLog=[];
+// ntfy.sh runs on several servers; below a tenth of the limit (25) each server keeps its own count of an address,
+// so readings can bounce between servers: the panel shows the highest count seen for the address today.
+const DAYMS=864e5;let uPrev=null,uAt=0,uDue=0,uBusy=false,uErr=false,uTimer=0;const uLog=[],uMax=new Map();
 const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 function usageSoon(){if(uTimer)uDue=Math.min(uDue,Date.now()+800)}
 function uNote(t){uLog.unshift('<li><time>'+esc(new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))+'</time>'+esc(t)+'</li>');uLog.length=Math.min(uLog.length,5);$('qLog').innerHTML=uLog.join('')}
@@ -769,13 +776,17 @@ function explain(p,u){if(!p)return;const dr=u.reset-p.reset;
   if(dr%DAYMS!==0){uNote('Now counting on a different network address (Wi‑Fi, hotspot, mobile data or iCloud Private Relay). Each address has its own '+u.limit+' a day.');return}
   if(dr>0){uNote('New day: the count started again from 0.');return}
   const d=u.used-p.used;if(d<=0)return;
-  const mine=Math.min(Math.max(u.sent-p.sent,0),d),other=d-mine;
-  if(other)uNote('+'+other+' from another device or app on this network, such as your Shortcut');
+  // what rose the count: this device's messages, other messages seen on this channel, or neither
+  const mine=Math.min(Math.max(u.sent-p.sent,0),d),chan=Math.min(Math.max(u.recv-p.recv,0),d-mine),rest=d-mine-chan;
+  if(rest)uNote('+'+rest+' not seen on this channel: another app on this network, or the count of another ntfy.sh server');
+  if(chan)uNote('+'+chan+' from another device on this channel, such as your Shortcut');
   if(mine)uNote('+'+mine+' from this device')}
 async function readUsage(){if(uBusy)return;uBusy=true;const ac=new AbortController(),to=setTimeout(()=>ac.abort(),8000);
   try{const a=await (await fetch('https://ntfy.sh/v1/account',{cache:'no-store',signal:ac.signal})).json();const s=a.stats||{},lim=(a.limits||{}).messages|0;
     if(!lim)throw new Error('no limit in the reply');
-    const u={used:s.messages|0,limit:lim,left:s.messages_remaining|0,reset:(Number(s.reset_at)||0)*1000,sent};
+    const reset=(Number(s.reset_at)||0)*1000,used=Math.max(uMax.get(reset)||0,s.messages|0);
+    uMax.set(reset,used);if(uMax.size>20)uMax.delete(uMax.keys().next().value);
+    const u={used,limit:lim,left:Math.max(0,lim-used),reset,sent,recv:recvOther};
     explain(uPrev,u);uPrev=u;uAt=Date.now();uErr=false}
   catch(e){uErr=true}
   finally{clearTimeout(to);uBusy=false;uDue=Date.now()+10000;paintUsage()}}
@@ -786,7 +797,8 @@ function paintUsage(){$('qMine').textContent='This device has sent '+plural(sent
   $('qFill').style.width=(u.limit?Math.min(100,u.used/u.limit*100):0).toFixed(1)+'%';
   $('qBar').className='qbar'+(out?' out':low?' low':'');$('qBar').setAttribute('aria-valuemax',u.limit);$('qBar').setAttribute('aria-valuenow',u.used);
   $('qTxt').textContent=(out?'Used up':u.left+' left')+' · resets '+when(u.reset)+' · '+(uErr?'could not check just now':s<5?'checked just now':'checked '+(s<60?s+' s':Math.floor(s/60)+' min')+' ago');
-  $('qWarn').textContent=out?'Shortcut presses from this network are refused until then. Switching the iPhone to another network, such as mobile data, gives it a fresh '+u.limit+'.':low?'Running low.':''}
+  $('qWarn').textContent=out?'Shortcut presses from this network are refused until then. Switching the iPhone to another network, such as mobile data, gives it a fresh '+u.limit+'.':low?'Running low.':'';
+  $('qSrv').textContent=u.used<u.limit/10?'Below '+u.limit/10+', ntfy.sh’s servers each keep their own count, so devices can show different numbers. From '+u.limit/10+' on they share it.':''}
 function uTick(){if(document.visibilityState==='visible'&&Date.now()>=uDue)readUsage();else paintUsage()}
 new MutationObserver(()=>{const on=$('sheet').classList.contains('on');
   if(on&&!uTimer){uDue=0;uTimer=setInterval(uTick,1000);paintUsage();uTick()}else if(!on&&uTimer){clearInterval(uTimer);uTimer=0}}).observe($('sheet'),{attributes:true,attributeFilter:['class']});
@@ -812,7 +824,7 @@ if(role==='controller'&&/[?&]as=controller/.test(location.search))setTimeout(()=
 showUI();
 
 // ---------- auto-update: checks version.json; reloads by itself when no video is loaded ----------
-const VERSION='2026-12-08.2';let newVer='';
+const VERSION='2026-12-08.3';let newVer='';
 function doUpdate(){store.set('updated','1');location.replace(location.pathname+'?v='+encodeURIComponent(newVer)+location.hash)}
 const when=t=>{const d=new Date(+t),n=new Date(),hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'at '+hm:d.toLocaleDateString([],{day:'numeric',month:'short'})+', '+hm};
 let showVer=false,latest=false,updState='';
@@ -865,6 +877,7 @@ function applyAll(){applyTheme();skipLabels();setRate(rate);fillSettings();rende
 function readSettings(){for(const k of SKEYS){const el=$('s_'+k);if(!el)continue;let x=el.type==='checkbox'?el.checked:el.value;if(typeof DEF[k]==='number')x=parseFloat(x)||DEF[k];S[k]=x}
   if(!presetList().length)S.presets=DEF.presets;applyAll();saveSettings(true)}
 document.querySelectorAll('#setsheet .sg select,#setsheet .sg input').forEach(el=>el.addEventListener('change',readSettings));
+$('s_onePlayer').addEventListener('change',()=>{if(role==='controller')return;if(S.onePlayer){lastClaim=0;claim()}else if(!active){active=true;$('standby').classList.remove('on')}});
 $('setBtn').onclick=()=>{$('roleSel').value=role;fillSettings();renderOpts();$('adv').open=false;$('setsheet').classList.add('on');closeLib()};
 // ---- mark videos as done: folders on the left, that folder's videos by subfolder on the right ----
 let mpSel=null,mpGroups=[];
