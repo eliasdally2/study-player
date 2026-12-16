@@ -1,6 +1,7 @@
-// Test harness: the real page in Chromium against a local fake Firebase Realtime Database over real HTTPS.
-// Chromium's only proxy tunnels Firebase database addresses (*.firebaseio.com, *.firebasedatabase.app) to the fake and
-// refuses every other host; a test fails if a page tried to reach any other host. The fake copies the real REST API
+// Test harness: the real page in Chromium against a local fake Firebase Realtime Database and a fake OpenSubtitles,
+// over real HTTPS. Chromium's only proxy tunnels Firebase database addresses (*.firebaseio.com, *.firebasedatabase.app)
+// and OpenSubtitles' API and download hosts to the fakes, and refuses every other host; a test fails if a page tried to
+// reach any other host. The fake copies the real REST API
 // (checked against live databases and the Firebase database emulator): Server-Sent Events with "put" events and a
 // "keep-alive" event after 30 s of quiet, POST adds a child with a time-ordered push ID, 401 "Permission denied" when
 // the rules refuse, and 404 for an address with no database. Only FB_HOST has a database; its rules are the ones the
@@ -16,6 +17,7 @@ const FB_HOST = 'studyplay-test-default-rtdb.europe-west1.firebasedatabase.app';
 const PAIRING = `${TOPIC}.${KEY}@${FB_HOST}`;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
 const PUSH = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz'; // Firebase push IDs: time, then a counter
+const OS_KEY = 'TestOpenSubtitlesKey0123456789ab', OS_API = 'api.opensubtitles.com', OS_DL = 'www.opensubtitles.com';
 
 function tlsCert() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fake-firebase-'));
@@ -86,14 +88,62 @@ class FakeFirebase {
   }
 }
 
+// OpenSubtitles' REST API as the player uses it: an Api-Key header on every call (403 "You cannot consume this service"
+// without a valid one), wildcard CORS, GET /subtitles, POST /download returning a temporary link on www.opensubtitles.com
+// and the downloads left, and 406 with OpenSubtitles' message once none are left.
+class FakeOpenSubtitles {
+  constructor() {
+    this.searches = []; this.downloads = []; this.fetched = []; this.left = 5; this.linkCors = true; this.files = new Map(); this.n = 0;
+    this.hash = ''; // the moviehash that the 'match' subtitle was made for
+  }
+  results(q) {
+    const lang = q.languages || 'en', ep = { movie_name: 'Some Show - S01E02 - Pilot', title: 'Pilot', season_number: 1, episode_number: 2 };
+    const sub = (id, release, downloads, extra = {}) => ({ id: String(id), type: 'subtitle', attributes: { subtitle_id: String(id), language: lang,
+      download_count: downloads, hearing_impaired: false, machine_translated: false, ai_translated: false, release, moviehash_match: false,
+      feature_details: ep, files: [{ file_id: id, cd_number: 1, file_name: release + '.srt' }], ...extra } });
+    if (!/some show/.test(q.query || '')) return [];
+    return [sub(102, 'Some.Show.S01E02.720p.HDTV.x264', 5400), sub(103, 'Some.Show.S01E02.SDH', 800, { hearing_impaired: true }),
+      sub(101, 'Some.Show.S01E02.1080p.WEB-DL.x264', 1200, { moviehash_match: !!q.moviehash && q.moviehash === this.hash })];
+  }
+  srt(id) { return `1\r\n00:00:00,000 --> 00:00:20,000\r\nSubtitle ${id} <i>from</i> <font color="#ff0">OpenSubtitles</font>\r\n\r\n` }
+  async handle(req, res) {
+    const host = req.headers.host.split(':')[0], u = new URL(req.url, 'https://' + host), cors = { 'access-control-allow-origin': '*' };
+    const json = (code, o) => { res.writeHead(code, { ...cors, 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(o)) };
+    if (req.method === 'OPTIONS') { res.writeHead(200, { ...cors, 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS', 'access-control-max-age': '3600' }); return res.end() }
+    if (host === OS_DL) {
+      this.fetched.push({ path: u.pathname, apiKey: req.headers['api-key'] || '' });
+      const m = /^\/download\/([^/]+)\//.exec(u.pathname), body = m && this.files.get(m[1]);
+      if (!body) { res.writeHead(410, { 'content-type': 'text/txt; charset=utf-8' }); return res.end('gone') }
+      res.writeHead(200, { ...(this.linkCors ? cors : {}), 'content-type': 'application/x-subrip' }); return res.end(body);
+    }
+    if (req.headers['api-key'] !== OS_KEY) return json(403, { message: 'You cannot consume this service', request_id: 'x' });
+    if (u.pathname === '/api/v1/infos/formats') return json(200, { data: { output_formats: ['ass', 'mpl', 'srt', 'sub', 'webvtt'] } });
+    if (u.pathname === '/api/v1/subtitles' && req.method === 'GET') {
+      const q = Object.fromEntries(u.searchParams); this.searches.push({ q, search: u.search });
+      const data = this.results(q); return json(200, { total_pages: 1, total_count: data.length, per_page: 60, page: 1, data });
+    }
+    if (u.pathname === '/api/v1/download' && req.method === 'POST') {
+      let body = ''; for await (const ch of req) body += ch; const b = JSON.parse(body || '{}'); this.downloads.push(b);
+      const reset = new Date(Date.now() + 20 * 3600e3).toISOString();
+      if (this.left <= 0) return json(406, { requests: this.downloads.length, remaining: 0, message: 'You have downloaded your allowed 5 subtitles for 24h.Your quota will be renewed in 20 hours and 0 minutes (' + reset.slice(0, 19).replace('T', ' ') + ' UTC) ts=1', reset_time: '20 hours and 0 minutes', reset_time_utc: reset });
+      this.left--; const token = 'tok' + (++this.n); this.files.set(token, this.srt(b.file_id));
+      return json(200, { link: `https://${OS_DL}/download/${token}/subfile/${b.file_id}.srt`, file_name: b.file_id + '.srt', requests: this.downloads.length, remaining: this.left, message: 'Your quota will be renewed in 20 hours and 0 minutes', reset_time: '20 hours and 0 minutes', reset_time_utc: reset });
+    }
+    return json(404, { message: 'not found' });
+  }
+}
+
 async function openPage({ role = 'player', query = '', context = {}, code = PAIRING, before } = {}) {
-  const fb = new FakeFirebase();
-  const fbServer = https.createServer(tlsCert(), (q, r) => fb.handle(q, r).catch(e => { console.error(e); r.destroy() }));
+  const fb = new FakeFirebase(), os = new FakeOpenSubtitles();
+  const fbServer = https.createServer(tlsCert(), (q, r) => {
+    const h = (q.headers.host || '').split(':')[0];
+    ((h === OS_API || h === OS_DL) ? os : fb).handle(q, r).catch(e => { console.error(e); r.destroy() });
+  });
   const site = staticServer();
   const outside = []; // hosts other than a Firebase database that a page tried to reach
   const proxy = http.createServer((q, r) => { outside.push(q.url); r.writeHead(403); r.end() });
   proxy.on('connect', (req, sock, head) => {
-    if (!/^[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app):443$/.test(req.url)) { outside.push(req.url); sock.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return }
+    if (!/^([a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)|api\.opensubtitles\.com|www\.opensubtitles\.com):443$/.test(req.url)) { outside.push(req.url); sock.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return }
     const up = net.connect(fbServer.address().port, '127.0.0.1', () => { sock.write('HTTP/1.1 200 Connection Established\r\n\r\n'); up.write(head); up.pipe(sock); sock.pipe(up) });
     up.on('error', () => sock.destroy()); sock.on('error', () => up.destroy());
   });
@@ -114,9 +164,9 @@ async function openPage({ role = 'player', query = '', context = {}, code = PAIR
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__visible ? 'visible' : 'hidden' });
   }, role);
   const url = p => `http://127.0.0.1:${site.address().port}/${p}`;
-  if (before) await before({ fb });
+  if (before) await before({ fb, os });
   await page.goto(url(`index.html${query}#${code}`));
-  const t = { page, fb, url, newPage, sim: 0, lastKeepalive: 0 };
+  const t = { page, fb, os, url, newPage, sim: 0, lastKeepalive: 0 };
   t.advance = async ms => { // move the page's clock forward; Firebase sends a keep-alive after 30 s of quiet
     for (let i = 0; i < ms; i += 1000) {
       await page.clock.runFor(1000); t.sim += 1000;
@@ -150,10 +200,10 @@ async function openPage({ role = 'player', query = '', context = {}, code = PAIR
   t.close = async () => {
     await browser.close(); for (const s of [fbServer, site, proxy]) { s.closeAllConnections(); s.close() }
     assert.deepStrictEqual(errors, [], 'script errors on the page');
-    assert.deepStrictEqual(outside, [], 'a page tried to reach a host other than a Firebase database');
+    assert.deepStrictEqual(outside, [], 'a page tried to reach a host other than a Firebase database or OpenSubtitles');
   };
   await t.advance(2000);
   return t;
 }
 
-module.exports = { openPage, TOPIC, KEY, FB_HOST, PAIRING };
+module.exports = { openPage, TOPIC, KEY, FB_HOST, PAIRING, OS_KEY };

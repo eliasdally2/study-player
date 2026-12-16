@@ -106,7 +106,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 #presets.on{display:flex}
 #presets button{min-height:40px;min-width:56px;padding:0 12px;border-radius:20px;border:1px solid rgba(127,179,230,.35);background:rgba(0,59,115,.55);color:#fff;font:600 16px/1 var(--ff);cursor:pointer;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 #presets button.on{background:var(--accL);color:#00213f;border-color:var(--accL)}
-#flash{position:absolute;top:22%;left:50%;transform:translateX(-50%);background:rgba(0,12,28,.85);border:1.5px solid rgba(127,179,230,.7);color:#fff;font-weight:600;padding:9px 18px;border-radius:20px;font-size:16px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:4;white-space:nowrap}
+#flash{position:absolute;top:22%;left:50%;transform:translateX(-50%);background:rgba(0,12,28,.85);border:1.5px solid rgba(127,179,230,.7);color:#fff;font-weight:600;padding:9px 18px;border-radius:20px;font-size:16px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:4;width:max-content;max-width:min(90vw,640px);text-align:center}
 #flash.on{opacity:1}
 /* gesture feedback: dark pill + white text + outline, readable on any picture */
 .ripple{position:absolute;top:0;bottom:0;width:38%;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .35s;z-index:2}
@@ -140,9 +140,9 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 .cont small{color:#b9cde3;font-size:14px}
 .chk{color:var(--accL)}
 /* ---- settings ---- */
-#setsheet{position:absolute;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:6}
-#setsheet.on{display:flex}
-#setsheet .card{width:min(680px,100%)}
+#setsheet,#subsheet{position:absolute;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:6}
+#setsheet.on,#subsheet.on{display:flex}
+#setsheet .card,#subsheet .card{width:min(680px,100%)}
 .sg{border-top:1px solid var(--line);padding-top:10px;margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px 16px}
 .sg h3{grid-column:1/-1;margin:0;font-size:17px;color:var(--accL)}
 .sg label{display:grid;gap:6px;font-size:15px;color:#d5deea}
@@ -178,6 +178,25 @@ details.adv .sg{border-top:0;margin-top:0}
 .sg .wide{grid-column:1/-1}
 .sg label.mv{display:flex;align-items:center;gap:10px;padding:6px;font-size:15px;color:#d5deea;overflow-wrap:anywhere}
 #marks input{width:22px;height:22px;flex:none;accent-color:var(--accL)}
+/* ---- subtitles and playback errors ---- */
+#subs{position:absolute;left:4%;right:4%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 4%);z-index:2;text-align:center;pointer-events:none;transition:bottom .25s}
+#app.has:not(.off) #subs{bottom:150px}
+#subs span{background:rgba(0,0,0,.78);color:#fff;font:600 var(--subfs,clamp(18px,3.1vw,36px))/1.35 var(--ff);padding:.06em .4em;border-radius:.25em;white-space:pre-line;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#subs i{font-style:italic}
+#err{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:max-content;max-width:min(560px,88vw);padding:18px 22px;border-radius:16px;background:rgba(6,18,34,.94);border:1.5px solid var(--bad);text-align:center;pointer-events:none}
+#err b{display:block;font-size:19px;margin-bottom:6px}
+#err p{margin:0;color:#d5deea;font-size:15px}
+.rt{display:flex;gap:10px;align-items:center}
+#subBtn.on{background:var(--acc);box-shadow:0 0 0 1.5px var(--accL) inset}
+#subsheet .row input,#subsheet .row select{font:16px/1.2 var(--ff);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0d0e10;color:var(--ink);min-height:44px}
+#subsheet .row select{flex:0 1 auto}
+#subCtl{align-items:center;gap:8px 14px}
+#subCtl .grp{display:inline-flex;align-items:center;gap:8px}
+#subShiftTxt{min-width:9.5em;text-align:center}
+.subres{display:grid;gap:6px;max-height:38vh;overflow:auto;margin:6px 0}
+.card .subres button{display:block;text-align:left;width:100%;min-height:52px;padding:10px 12px;background:var(--bar2);font:600 15px/1.3 var(--ff);overflow-wrap:anywhere}
+.subres small{display:block;font-weight:400;color:var(--dim);font-size:13px;margin-top:3px}
+.subres .match{color:var(--ok);font-weight:600}
 /* ---- remote sheet ---- */
 #sheet{position:absolute;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:6}
 #sheet.on{display:flex}
@@ -273,6 +292,8 @@ details.adv .sg{border-top:0;margin-top:0}
   <div id="stage">
     <video id="v" playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
     <div id="touch"></div>
+    <div id="subs"></div>
+    <div id="err" role="alert" hidden><b>Can’t play this video</b><p id="errTxt"></p></div>
     <div class="ripple l" id="rl"><span class="hudpill"><svg viewBox="0 0 24 24"><path d="M11 6v12l-8.5-6zm9.5 0v12L12 12z"/></svg><b id="rlt">5 s</b></span></div>
     <div class="ripple r" id="rr"><span class="hudpill"><b id="rrt">5 s</b><svg viewBox="0 0 24 24"><path d="M13 6v12l8.5-6zM3.5 6v12L12 12z"/></svg></span></div>
     <div id="hud"><span class="hudpill"><b id="hudt"></b><small id="huds"></small></span></div>
@@ -302,7 +323,7 @@ details.adv .sg{border-top:0;margin-top:0}
         <div id="presets" aria-label="Speed presets"></div>
         <div id="tools">
           <div class="speed"><button class="gb" id="slow" aria-label="Slower by 0.1">−</button><button id="rate" aria-label="Speed presets">1.0×</button><button class="gb" id="fast" aria-label="Faster by 0.1">+</button></div>
-          <button class="gb" id="fitBtn" aria-label="Picture size"><svg viewBox="0 0 24 24"><path d="M3 5v4h2V7h2V5H3zm16 0h-4v2h2v2h2V5zM5 15H3v4h4v-2H5v-2zm14 2h-2v2h4v-4h-2v2z"/></svg><span id="fitName">Fit</span></button>
+          <div class="rt"><button class="gb" id="subBtn" aria-label="Subtitles"><svg viewBox="0 0 24 24"><path d="M19 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-8 7H9.5v-.5h-2v3h2V13H11v1a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1zm7 0h-1.5v-.5h-2v3h2V13H18v1a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1z"/></svg>Subtitles</button><button class="gb" id="fitBtn" aria-label="Picture size"><svg viewBox="0 0 24 24"><path d="M3 5v4h2V7h2V5H3zm16 0h-4v2h2v2h2V5zM5 15H3v4h4v-2H5v-2zm14 2h-2v2h4v-4h-2v2z"/></svg><span id="fitName">Fit</span></button></div>
         </div>
       </div>
     </div>
@@ -360,6 +381,26 @@ details.adv .sg{border-top:0;margin-top:0}
         <div class="row" style="justify-content:flex-end"><button id="setDone" class="pri">Done</button></div>
       </div>
     </div>
+    <div id="subsheet" role="dialog" aria-label="Subtitles">
+      <div class="card">
+        <h2>Subtitles</h2>
+        <div class="fbst"><i class="sdot" id="subDot"></i><p class="note" id="subNow" aria-live="polite" style="margin:0"></p></div>
+        <div class="row" id="subCtl"><button id="subTog">Turn off</button><span class="grp" id="subTime"><button id="subEarly" aria-label="Show subtitles 0.5 seconds earlier">−0.5 s</button><span class="note" id="subShiftTxt"></span><button id="subLate" aria-label="Show subtitles 0.5 seconds later">+0.5 s</button></span><span class="grp"><span class="note">Text size</span><button id="subSm" aria-label="Smaller subtitles">A−</button><button id="subLg" aria-label="Larger subtitles">A+</button></span></div>
+        <p class="lab">Find on OpenSubtitles</p>
+        <div id="osNoKey">
+          <p class="note">Searching needs a free OpenSubtitles API key, which stays on this device. <a href="opensubtitles.html" target="_blank" rel="noopener">How to get one</a></p>
+          <div class="row"><input id="osKey" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="OpenSubtitles API key" aria-label="OpenSubtitles API key"><button id="osKeyUse" class="pri">Save</button></div>
+        </div>
+        <form id="osForm" class="row"><input id="osQ" type="search" spellcheck="false" autocomplete="off" enterkeyhint="search" aria-label="Search for"><select id="osLang" aria-label="Language"></select><button id="osGo" class="pri">Search</button></form>
+        <p class="note" id="osMsg" aria-live="polite"></p>
+        <div class="subres" id="osRes"></div>
+        <p class="lab">From a file</p>
+        <div class="row"><button id="subPick">Choose a subtitle file (.srt or .vtt)</button></div>
+        <p class="note">A subtitle file with the same name as the video, in the same folder, is used by itself.</p>
+        <p class="note" id="osKeyNote"></p>
+        <div class="row" style="justify-content:flex-end"><button id="subDone" class="pri">Done</button></div>
+      </div>
+    </div>
     <div id="markPanel" role="dialog" aria-label="Mark videos as done">
       <div class="mpc">
         <div class="mph"><b>Mark videos as done</b><span id="mpAll"></span><button id="mpDone">Done</button></div>
@@ -403,7 +444,8 @@ details.adv .sg{border-top:0;margin-top:0}
   </div>
 </div>
 <script src="qrcode.min.js"></script>
-<input type="file" id="file" accept="video/*,.mp4,.m4v,.mov,.webm,.mkv" hidden>
+<input type="file" id="file" accept="video/*,.mp4,.m4v,.mov,.webm,.mkv,.ts,.m2ts,.mts" hidden>
+<input type="file" id="subFile" hidden>
 <input type="file" id="dir" webkitdirectory multiple hidden>
 <script>
 {
@@ -413,7 +455,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 // ---------- personal settings, saved with the pairing ----------
 if(/[?&]as=controller/.test(location.search))store.set('role','controller');
 let role=store.get('role')||'';
-const DEF={startSpeed:'last',step:0.1,presets:'1, 1.25, 1.5, 2, 2.25, 2.5',skip:5,label:3,scrub:120,volSens:'normal',startVol:'last',startFit:'last',hide:3,theme:'blue',bgPause:true,resume:true,onePlayer:false};
+const DEF={startSpeed:'last',step:0.1,presets:'1, 1.25, 1.5, 2, 2.25, 2.5',skip:5,label:3,scrub:120,volSens:'normal',startVol:'last',startFit:'last',hide:3,theme:'blue',bgPause:true,resume:true,onePlayer:false,subLang:'',subSize:'m'};
 // themes follow dark-UI practice: blue-tinted dark surfaces (not pure black), one deep fill colour and one light, desaturated accent for text and the seek bar
 const THEMES={
  blue:['Navy (default)','#003b73','#7fb3e6','#0b4f91','rgba(0,40,82,.5)','#0b1118','#1c2b3d','#0f1824','#13233a','#0d2440'],
@@ -440,7 +482,7 @@ const ICON_PLAY='<path d="M8 5v14l11-7z"/>',ICON_PAUSE='<path d="M6 5h4v14H6zM14
 const FOLDER='<svg viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
 let url=null,flashT=0,lock=null;
 const fmt=s=>{s=Math.floor(Math.max(0,s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
-function flash(t){const f=$('flash');f.textContent=t;f.classList.add('on');clearTimeout(flashT);flashT=setTimeout(()=>f.classList.remove('on'),2000)}
+function flash(t,ms){const f=$('flash');f.textContent=t;f.classList.add('on');clearTimeout(flashT);flashT=setTimeout(()=>f.classList.remove('on'),ms||2000)}
 
 // ---------- full screen: entered automatically on your taps ----------
 const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
@@ -448,7 +490,8 @@ const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 function goFull(){if(standalone||fsEl()||!v.src)return;try{const r=app.requestFullscreen||app.webkitRequestFullscreen;if(r){const p=r.call(app);if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
 
 // ---------- files and library ----------
-const VID=/\.(mp4|m4v|mov|webm|mkv|avi|3gp)$/i;
+const VID=/\.(mp4|m4v|mov|webm|mkv|avi|3gp|ts|m2ts|mts)$/i,SUBX=/\.(srt|vtt)$/i;
+const REMUX=/\.(mkv|mk3d|ts|m2ts|mts)$/i; // containers Safari can't open by itself: repackaged on the device by remux.js
 let lib=[],curKey='',selFolder=null;const MAIN='Main folder';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // shown name: no file ending, and no leading 3-digit number + space (sorting still uses the full name)
@@ -457,18 +500,44 @@ const natural=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base
 function pick(){$('file').value='';$('file').click()}
 function pickDir(){$('dir').value='';$('dir').click()}
 $('pick1').onclick=pick;$('pickDir1').onclick=pickDir;$('pickDir2').onclick=pickDir;
-$('file').onchange=()=>{const f=$('file').files[0];if(f)load(f,f.name)};
+let pendingSub=null; // a subtitle file picked together with the video
+$('file').onchange=()=>{const fs=[...$('file').files],f=fs.find(x=>VID.test(x.name)||/^video\//.test(x.type)),sf=fs.find(x=>SUBX.test(x.name));
+  if(f){pendingSub=sf||null;load(f,f.name)}else if(sf&&curKey)useSubFile(sf);else if(fs.length)flash('That is not a video')};
 $('dir').addEventListener('cancel',()=>{resumeWanted=false});
 $('dir').onchange=()=>{
   const fs=[...$('dir').files].filter(f=>VID.test(f.name)||/^video\//.test(f.type));
   if(!fs.length){flash('No videos found in that folder');return}
+  subsLib=new Map(); // subtitle files by path without the ending (and without a language ending such as .en)
+  for(const f of $('dir').files)if(SUBX.test(f.name)){const b=(f.webkitRelativePath||f.name).toLowerCase().replace(SUBX,''),c=b.replace(/\.(?:[a-z]{2,3}(?:[-_][a-z]{2,4})?|english|forced|sdh|cc)$/,'');if(!subsLib.has(b))subsLib.set(b,f);if(c!==b&&!subsLib.has(c))subsLib.set(c,f)}
   lib=fs.map(f=>{const path=f.webkitRelativePath||f.name,parts=path.split('/');parts.shift();const name=parts.pop()||f.name;return{f,key:path,name,top:parts[0]||MAIN,sub:parts.slice(1).join(' / '),rel:parts.slice(1).concat(name).join('/')}});
   lib.sort((a,b)=>natural(a.top,b.top)||natural(a.sub,b.sub)||natural(a.name,b.name));
   selFolder=null;
   if(resumeWanted){resumeWanted=false;const it=findLast();if(it){selFolder=it.top;load(it.f,it.key);return}flash('Last video not found in that folder')}
   openLib();
 };
-function load(f,key){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);curKey=key;v.src=url;v.playbackRate=rate;$('empty').style.display='none';app.classList.add('has');$('title').textContent=dname(f.name);store.set('last',key);v.play().catch(()=>{});renderLib();showUI()}
+function load(f,key){const n=++loadN;stopRx();$('err').hidden=true;if(v.getAttribute('src')){v.removeAttribute('src');try{v.load()}catch(e){}}if(url){URL.revokeObjectURL(url);url=null}
+  curFile=f;triedRx=false;curKey=key;$('empty').style.display='none';app.classList.add('has');$('title').textContent=dname(f.name);store.set('last',key);
+  subsFor(key);
+  if(REMUX.test(f.name)&&!v.canPlayType(/\.(ts|m2ts|mts)$/i.test(f.name)?'video/mp2t':'video/x-matroska'))viaRemux(f,n);
+  else{url=URL.createObjectURL(f);v.src=url;v.playbackRate=rate;v.play().catch(()=>{})}
+  renderLib();showUI()}
+// ---------- formats Safari can't open (MKV, MPEG-TS): repackaged on the device, picture and sound copied as they are ----------
+let rx=null,remuxMod=null,loadN=0,curFile=null,triedRx=false;
+const remuxLib=()=>remuxMod||(remuxMod=import('./remux.js?v='+encodeURIComponent(VERSION)).catch(e=>{remuxMod=null;throw e}));
+function stopRx(){if(rx){rx.destroy();rx=null}}
+function showErr(t){$('errTxt').textContent=t;$('err').hidden=false;showUI()}
+async function viaRemux(f,n){triedRx=true;stopRx();
+  try{const m=await remuxLib();if(n!==loadN)return;const p=S.resume?posOf(curKey):0,d=durOf(curKey);
+    const h=await m.play(f,v,{start:p>5&&(!d||p<d-5)?p:0,onError:e=>{if(n===loadN)showErr(e&&e.kind?e.message:'Playback stopped: this video can’t be read to the end.')}});
+    if(n!==loadN){h.destroy();return}rx=h;v.playbackRate=rate;v.play().catch(()=>{});
+    const i=h.info;if(i.noSound)flash('No sound: '+i.skippedAudio.join(', ')+' can’t play on this device',5000);
+    else if(i.skippedAudio.length)flash('Sound: '+(i.audioLang||i.audio)+'. '+i.skippedAudio.join(', ')+' can’t play on this device',5000)}
+  catch(e){if(n!==loadN)return;const ext=(/\.([^.]+)$/.exec(f.name)||[])[1]||'';
+    showErr(e&&e.kind==='format'?'This video’s format'+(ext?' ('+ext.toUpperCase()+')':'')+' can’t play on this device.':e&&e.kind?e.message:'The player couldn’t load what it needs for this format. Check the internet connection and try again.')}}
+v.addEventListener('error',()=>{const e=v.error;if(!e||e.code<3||!curFile)return; // 3: can't decode, 4: format not supported
+  if(rx){showErr('This video’s picture or sound can’t be decoded on this device.');return}
+  if(!url||v.src!==url)return;
+  if(!triedRx)viaRemux(curFile,loadN);else showErr('This video can’t play on this device.')});
 function posOf(k){const x=parseFloat(store.get('pos:'+k));return isNaN(x)?0:x}
 function durOf(k){const x=parseFloat(store.get('dur:'+k));return x>0&&isFinite(x)?x:0}
 const TICK='<span class="tick" aria-label="Watched"><svg viewBox="0 0 24 24"><path d="M9.5 16.2 5.3 12l-1.5 1.5 5.7 5.7L21 7.7l-1.5-1.5z"/></svg></span>';
@@ -492,7 +561,7 @@ function elDur(f){return new Promise(res=>{const pv=document.createElement('vide
   const t=setTimeout(fin,8000);pv.onloadedmetadata=fin;pv.onerror=fin;pv.src=u;try{pv.load()}catch(e){}})}
 async function probe(){if(probing)return;probing=true;
   while(durQ.length){const i=durQ.shift(),it=lib[i];if(!it||durOf(it.key))continue;let d=0;
-    try{if(/\.(mp4|m4v|mov|3gp)$/i.test(it.name))d=await mp4Dur(it.f)}catch(e){d=0}
+    try{if(/\.(mp4|m4v|mov|3gp)$/i.test(it.name))d=await mp4Dur(it.f);else if(REMUX.test(it.name))d=await remuxLib().then(m=>m.duration(it.f))}catch(e){d=0}
     if(!d)d=await elDur(it.f);
     if(d){store.set('dur:'+it.key,d);updRow(i)}}
   probing=false}
@@ -574,6 +643,140 @@ v.addEventListener('timeupdate',paint);v.addEventListener('durationchange',paint
 $('seek').addEventListener('input',()=>{dragging=true;if(v.duration){v.currentTime=$('seek').value/1000*v.duration}paint()});
 $('seek').addEventListener('change',()=>{dragging=false;showUI()});
 
+// ---------- subtitles: found on OpenSubtitles, picked from Files, or a subtitle file next to the video ----------
+// They are drawn in their own layer, not as the video's built-in captions, so they move above the controls and stay in
+// place with every picture size. A subtitle found or picked for a video is kept on this device for that video.
+let cues=[],subOn=false,subName='',subLang='',subShift=0,shown=null,subsLib=new Map(),subRaf=0;
+const SUBFS={s:'clamp(15px,2.4vw,28px)',m:'clamp(18px,3.1vw,36px)',l:'clamp(22px,3.9vw,46px)',xl:'clamp(27px,4.8vw,58px)'},SUBSZ=['s','m','l','xl'],SUBSZN={s:'Small',m:'Medium',l:'Large',xl:'Extra large'};
+function subSize(){if(!SUBFS[S.subSize])S.subSize='m';document.documentElement.style.setProperty('--subfs',SUBFS[S.subSize])}
+subSize();
+const OSL=[['en','English'],['es','Spanish'],['fr','French'],['de','German'],['it','Italian'],['pt-pt','Portuguese'],['pt-br','Portuguese (Brazil)'],['nl','Dutch'],['sv','Swedish'],['da','Danish'],['no','Norwegian'],['fi','Finnish'],['pl','Polish'],['cs','Czech'],['hu','Hungarian'],['ro','Romanian'],['el','Greek'],['tr','Turkish'],['ru','Russian'],['uk','Ukrainian'],['ar','Arabic'],['he','Hebrew'],['fa','Persian'],['hi','Hindi'],['zh-cn','Chinese (simplified)'],['zh-tw','Chinese (traditional)'],['ja','Japanese'],['ko','Korean'],['vi','Vietnamese'],['id','Indonesian'],['th','Thai'],['ms','Malay']];
+const langName=c=>{const x=OSL.find(l=>l[0]===String(c||'').toLowerCase());return x?x[1]:String(c||'')};
+function defLang(){if(OSL.some(l=>l[0]===S.subLang))return S.subLang;const n=(navigator.language||'en').toLowerCase(),b=n.split('-')[0],has=c=>OSL.some(l=>l[0]===c);
+  return has(n)?n:has(b)?b:b==='pt'?'pt-pt':b==='zh'?'zh-cn':b==='nb'||b==='nn'?'no':'en'}
+// SRT and WebVTT: each cue is a time line "start --> end" followed by its text
+function parseSubs(t){t=String(t).replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');const out=[];
+  const ts=x=>{const m=/(?:(\d+):)?(\d{1,2}):(\d{2})[,.](\d{1,3})/.exec(x);return m?(+(m[1]||0))*3600+(+m[2])*60+(+m[3])+(+m[4].padEnd(3,'0'))/1000:NaN};
+  for(const blk of t.split(/\n[ \t]*\n/)){const ls=blk.split('\n'),i=ls.findIndex(l=>l.includes('-->'));if(i<0)continue;
+    const [a,b]=ls[i].split('-->'),st=ts(a),en=ts(b);if(!(en>st))continue;const tx=ls.slice(i+1).join('\n').trim();if(tx)out.push({s:st,e:en,t:tx})}
+  return out.sort((x,y)=>x.s-y.s)}
+// only italic, bold and underline survive; other tags (fonts, colours, positions) are dropped
+const cueHtml=t=>esc(t.replace(/\{\\[^}]*\}/g,'').replace(/<(?!\/?[ibu]>)[^>]*>/gi,'')).replace(/&lt;(\/?[ibu])&gt;/gi,'<$1>');
+function renderSubs(){let id='';
+  if(subOn&&cues.length){const t=v.currentTime-subShift;let lo=0,hi=cues.length-1,k=-1;
+    while(lo<=hi){const m=(lo+hi)>>1;if(cues[m].s<=t){k=m;lo=m+1}else hi=m-1}
+    const on=[];for(let j=k;j>=0&&j>k-10;j--)if(cues[j].e>t)on.unshift(j);id=on.join(',')}
+  if(id===shown)return;shown=id;$('subs').innerHTML=id?id.split(',').map(j=>'<span>'+cueHtml(cues[+j].t)+'</span>').join('<br>'):''}
+function subTick(){subRaf=0;renderSubs();if(subOn&&!v.paused)subRaf=requestAnimationFrame(subTick)}
+function subGo(){if(!subRaf&&subOn&&!v.paused)subRaf=requestAnimationFrame(subTick)}
+v.addEventListener('play',subGo);['timeupdate','seeking','seeked','pause'].forEach(n=>v.addEventListener(n,renderSubs));
+function paintSubs(){const has=cues.length>0;$('subBtn').classList.toggle('on',subOn);$('subBtn').setAttribute('aria-pressed',subOn?'true':'false');
+  $('subDot').className='sdot'+(subOn?' ok':'');
+  $('subNow').textContent=!curKey?'Open a video first.':has?(subOn?'Showing: ':'Turned off: ')+subName+(subLang?' ('+langName(subLang)+')':''):'No subtitles for this video yet.';
+  $('subTog').hidden=$('subTime').hidden=!has;$('subTog').textContent=subOn?'Turn off':'Turn on';
+  $('subShiftTxt').textContent=subShift?'Shown '+Math.abs(subShift).toFixed(1)+' s '+(subShift>0?'later':'earlier'):'Timing as in the file'}
+function setSubs(text,name,lang){const c=parseSubs(text);if(!c.length)return false;cues=c;subName=name||'Subtitles';subLang=lang||'';subOn=true;
+  subShift=parseFloat(store.get('subShift:'+curKey))||0;shown=null;renderSubs();subGo();paintSubs();return true}
+function subsOff(){cues=[];subOn=false;subName='';subLang='';subShift=0;shown=null;renderSubs();paintSubs()}
+async function readText(f){if(f.size>5e6)return '';const b=new Uint8Array(await f.arrayBuffer());const enc=b[0]===0xFF&&b[1]===0xFE?'utf-16le':b[0]===0xFE&&b[1]===0xFF?'utf-16be':'utf-8';
+  try{return new TextDecoder(enc,{fatal:true}).decode(b)}catch(e){return new TextDecoder('windows-1252').decode(b)}}
+// kept per video, the 12 most recent
+function cacheSub(k,o){const list=(store.get('subList')||'').split('\n').filter(x=>x&&x!==k);list.push(k);
+  while(list.length>12)store.del('sub:'+list.shift());
+  for(;;){try{localStorage.setItem('sub:'+k,JSON.stringify(o));break}catch(e){if(list.length<=1)return;store.del('sub:'+list.shift())}}
+  store.set('subList',list.join('\n'))}
+// a new video: a subtitle picked with it, else the one kept for it, else a subtitle file with its name in its folder
+async function subsFor(key){subsOff();const n=loadN,pick=pendingSub;pendingSub=null;
+  if(pick){useSubFile(pick,true);return}
+  let o=null;try{o=JSON.parse(store.get('sub:'+key)||'null')}catch(e){}
+  if(o&&o.t&&setSubs(o.t,o.n,o.l)){if(store.get('subHide:'+key)){subOn=false;renderSubs();paintSubs()}return}
+  const sf=subsLib.get(key.toLowerCase().replace(/\.[^./]+$/,''));
+  if(sf){const t=await readText(sf).catch(()=>'');if(n===loadN&&t)setSubs(t,sf.name,'')}}
+async function useSubFile(f,quiet){const k=curKey;if(!k)return;const t=await readText(f).catch(()=>'');if(k!==curKey)return;
+  if(!setSubs(t,f.name,'')){flash('No subtitles found in '+f.name);return}
+  cacheSub(k,{t,n:f.name,l:''});store.del('subHide:'+k);if(!quiet){closeSubs();flash('Subtitles on')}}
+$('subPick').onclick=()=>{$('subFile').value='';$('subFile').click()};
+$('subFile').onchange=()=>{const f=$('subFile').files[0];if(f)useSubFile(f)};
+$('subTog').onclick=()=>{if(!cues.length)return;subOn=!subOn;if(subOn)store.del('subHide:'+curKey);else store.set('subHide:'+curKey,'1');shown=null;renderSubs();subGo();paintSubs()};
+function shiftSubs(d){subShift=Math.round((subShift+d)*10)/10;if(Math.abs(subShift)<0.05)subShift=0;if(subShift)store.set('subShift:'+curKey,subShift);else store.del('subShift:'+curKey);shown=null;renderSubs();paintSubs()}
+$('subEarly').onclick=()=>shiftSubs(-0.5);$('subLate').onclick=()=>shiftSubs(0.5);
+function bumpSize(d){const i=Math.max(0,Math.min(SUBSZ.length-1,SUBSZ.indexOf(S.subSize)+d));S.subSize=SUBSZ[i];subSize();saveSettings(true);flash('Subtitle size: '+SUBSZN[S.subSize])}
+$('subSm').onclick=()=>bumpSize(-1);$('subLg').onclick=()=>bumpSize(1);
+// the search starts from the video's name, without release details: "Some.Show.S01E02.1080p.WEB-DL" → "Some Show S01E02"
+function guessName(n){n=String(n).replace(/\.[a-z0-9]{2,4}$/i,'').replace(/^\s*\[[^\]]*\]\s*/,'').replace(/[._]+/g,' ').replace(/^\d{3}\s+/,'').replace(/\s+/g,' ').trim();
+  const se=/\bS(\d{1,2}) ?E(\d{1,3})\b/i.exec(n)||/\b(\d{1,2})x(\d{2,3})\b/i.exec(n),yr=/\b(19[2-9]\d|20[0-4]\d)\b/.exec(n);
+  const tag=/\b(2160p|1080p|720p|576p|480p|4k|uhd|hdr|web[ -]?dl|web[ -]?rip|bluray|blu[ -]ray|bdrip|brrip|dvdrip|hdtv|hdrip|x264|x265|h ?26[45]|hevc|xvid|divx|aac|ac3|dts|proper|repack|extended|unrated|remastered|internal|multi|subbed|dubbed|complete)\b/i.exec(n);
+  let cut=n.length;if(se)cut=Math.min(cut,se.index);if(yr&&yr.index>0)cut=Math.min(cut,yr.index);if(tag&&tag.index>0)cut=Math.min(cut,tag.index);
+  const title=n.slice(0,cut).replace(/[[\]{}()]/g,' ').replace(/[\s-]+$/,'').replace(/\s+/g,' ').trim()||n;
+  return title+(se?' S'+String(+se[1]).padStart(2,'0')+'E'+String(+se[2]).padStart(2,'0'):yr&&yr.index>0&&yr.index<=cut?' '+yr[1]:'')}
+// OpenSubtitles' hash of a video file: its size plus the first and last 64 KB read as 64-bit numbers; it finds
+// subtitles timed for this exact file
+async function movieHash(f){const n=65536;if(!f||f.size<2*n)return '';const rd=async o=>new DataView(await f.slice(o,o+n).arrayBuffer());
+  let h=BigInt(f.size);for(const d of [await rd(0),await rd(f.size-n)])for(let i=0;i<n;i+=8)h=(h+d.getBigUint64(i,true))&0xFFFFFFFFFFFFFFFFn;
+  return h.toString(16).padStart(16,'0')}
+// OpenSubtitles REST API, with your own free API key (kept on this device only). Searching is free; downloads have a
+// daily allowance that OpenSubtitles sets, shown after each download.
+const OS='https://api.opensubtitles.com/api/v1';
+let osKey=store.get('osKey')||'',keyEdit=false,osList=[],osSeq=0,osBusy=false,osQFor=null;
+const osSay=t=>{$('osMsg').textContent=t},osSayH=h=>{$('osMsg').innerHTML=h};
+async function osFetch(path,opt={},k=osKey){let r;
+  try{r=await fetch(OS+path,{...opt,headers:{'Api-Key':k,'X-User-Agent':'StudyPlayer v'+VERSION,'Accept':'application/json',...(opt.headers||{})}})}
+  catch(e){throw new Error('Could not reach OpenSubtitles. Check the internet connection.')}
+  const j=await r.json().catch(()=>({}));if(r.ok)return j;
+  const m=String(j.message||j.error||'').trim();
+  if(r.status===401||r.status===403)throw new Error(!m||/consume|api.?key/i.test(m)?'OpenSubtitles didn’t accept the API key.':m);
+  if(r.status===429)throw new Error('OpenSubtitles asks to slow down. Try again in a few seconds.');
+  throw new Error(m||'OpenSubtitles answered with an error ('+r.status+').')}
+const osQuery=p=>{const u=new URLSearchParams();Object.keys(p).sort().forEach(k=>{if(p[k]!==''&&p[k]!=null)u.set(k,String(p[k]).toLowerCase())});return u.toString()};
+function osParams(q){const p={};q=q.trim();const se=/\bS(\d{1,2}) ?E(\d{1,3})\b/i.exec(q);
+  if(se){p.season_number=+se[1];p.episode_number=+se[2];q=(q.slice(0,se.index)+' '+q.slice(se.index+se[0].length)).replace(/\s+/g,' ').trim()}
+  else{const y=/\s(19[2-9]\d|20[0-4]\d)$/.exec(q);if(y){p.year=+y[1];q=q.slice(0,y.index).trim()}}
+  p.query=q;return p}
+function osLeft(){let o=null;try{o=JSON.parse(store.get('osLeft')||'null')}catch(e){}if(!o||typeof o.n!=='number')return '';
+  const r=Date.parse(o.reset||'');if(r?Date.now()>=r:Date.now()-o.at>6*3600e3)return '';return plural(Math.max(0,o.n),'download')+' left'+(r?' until '+when(r):' today')+'.'}
+function paintKey(){const ed=!osKey||keyEdit;$('osNoKey').hidden=!ed;$('osForm').hidden=!osKey;
+  $('osKeyNote').innerHTML=osKey&&!ed?(osLeft()?esc(osLeft())+' ':'')+'Your OpenSubtitles API key is saved on this device only. <button class="lnk" id="osKeyChg">Change it</button>':'';
+  const c=$('osKeyChg');if(c)c.onclick=()=>{keyEdit=true;$('osKey').value=osKey;paintKey();$('osKey').focus()}}
+$('osKeyUse').onclick=async()=>{const k=$('osKey').value.trim();
+  if(!k){if(osKey){osKey='';store.del('osKey');keyEdit=false;paintKey();osSay('API key removed from this device.')}return}
+  if(!/^[A-Za-z0-9_-]{16,128}$/.test(k)){osSay('That doesn’t look like an API key. Copy it again from OpenSubtitles.');return}
+  osSay('Checking the key…');
+  try{await osFetch('/infos/formats',{},k);osKey=k;store.set('osKey',k);keyEdit=false;paintKey();osSay('Key saved. You can search now.')}catch(e){osSay(e.message)}};
+$('osForm').onsubmit=async e=>{e.preventDefault();const q=$('osQ').value.trim();if(!q){osSay('Type the name of the film or show.');return}
+  const lang=$('osLang').value;if(S.subLang!==lang){S.subLang=lang;saveSettings(true)}
+  const seq=++osSeq;$('osRes').innerHTML='';osList=[];osSay('Searching…');$('osQ').blur();
+  try{const p=osParams(q);p.languages=lang;const mh=await movieHash(curFile).catch(()=>'');
+    let r=await osFetch('/subtitles?'+osQuery(mh?{...p,moviehash:mh}:p));
+    if(!(r.data||[]).length&&(mh||p.year||p.season_number))r=await osFetch('/subtitles?'+osQuery({languages:lang,query:p.query}));
+    if(seq===osSeq)osShow(r.data||[])}
+  catch(err){if(seq===osSeq)osSay(err.message)}};
+function osShow(data){const list=data.map(d=>d&&d.attributes).filter(a=>a&&a.files&&a.files.length&&a.files[0].file_id)
+    .sort((a,b)=>(b.moviehash_match?1:0)-(a.moviehash_match?1:0)||(+b.download_count||0)-(+a.download_count||0)).slice(0,40);
+  osList=list;if(!list.length){osSay('No subtitles found. Try a shorter name, or another language.');return}
+  osSay(plural(list.length,'subtitle')+' found. Tap one to use it.');
+  $('osRes').innerHTML=list.map((a,i)=>{const fd=a.feature_details||{};
+    const bits=[a.moviehash_match?'<span class="match">Matches this video file</span>':'',esc(fd.movie_name||fd.title||''),esc(langName(a.language)),(+a.download_count||0).toLocaleString()+' downloads',a.hearing_impaired?'For the hard of hearing':'',a.machine_translated||a.ai_translated?'Machine translated':''].filter(Boolean);
+    return '<button type="button" data-i="'+i+'">'+esc(a.release||a.files[0].file_name||'Subtitles')+'<small>'+bits.join(' · ')+'</small></button>'}).join('')}
+$('osRes').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)osDownload(+b.dataset.i)});
+async function osDownload(i){const a=osList[i];if(!a||osBusy)return;const f=a.files[0],k=curKey,name=a.release||f.file_name||'OpenSubtitles';osBusy=true;osSay('Downloading…');
+  try{const j=await osFetch('/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file_id:f.file_id,sub_format:'srt'})});
+    if(typeof j.remaining==='number')store.set('osLeft',JSON.stringify({n:j.remaining,at:Date.now(),reset:j.reset_time_utc||''}));
+    if(!/^https:\/\//.test(j.link||''))throw new Error(j.message||'OpenSubtitles gave no file.');
+    let t='';try{const r=await fetch(j.link);if(r.ok)t=await r.text()}catch(e){}
+    if(!t){osSayH('OpenSubtitles didn’t let the player fetch the file itself. <a href="'+esc(j.link)+'" target="_blank" rel="noopener">Open the subtitle file</a>, save it to Files, then tap <b>Choose a subtitle file</b> below. '+esc(osLeft()));return}
+    if(k!==curKey)return;
+    if(!setSubs(t,name,a.language)){osSay('That subtitle file is empty. Try another one.');return}
+    cacheSub(k,{t,n:name,l:a.language||''});store.del('subHide:'+k);osSay('');paintKey();closeSubs();flash('Subtitles on'+(a.language?': '+langName(a.language):''))}
+  catch(e){osSay(e.message)}finally{osBusy=false}}
+function openSubs(){if(!curKey){flash('Open a video first');return}
+  if(osQFor!==curKey){osQFor=curKey;$('osQ').value=guessName(curFile?curFile.name:curKey.split('/').pop());$('osRes').innerHTML='';osList=[];osSay('')}
+  if(!$('osLang').options.length)$('osLang').innerHTML=OSL.map(([c,n])=>'<option value="'+c+'">'+n+'</option>').join('');$('osLang').value=defLang();
+  keyEdit=false;paintKey();paintSubs();$('subsheet').classList.add('on')}
+function closeSubs(){$('subsheet').classList.remove('on');showUI()}
+$('subBtn').onclick=openSubs;$('subDone').onclick=closeSubs;
+$('subsheet').addEventListener('click',e=>{if(e.target===$('subsheet'))closeSubs()});
+paintSubs();
+
 // ---------- picture size: Fit, Fill (crops edges), Stretch, Zoom ----------
 const FITS=[['fit','Fit'],['fill','Fill'],['stretch','Stretch'],['zoom','Zoom']];
 function setFit(m,quiet){const f=FITS.find(x=>x[0]===m)||FITS[0];app.dataset.fit=f[0];$('fitName').textContent=f[1];store.set('fit',f[0]);if(!quiet)flash(f[1]==='Fill'?'Fill screen (edges cropped)':f[1]==='Zoom'?'Zoom in':f[1]==='Stretch'?'Stretch to screen':'Fit whole picture')}
@@ -613,7 +816,7 @@ setVol(vol,false);
 v.addEventListener('play',()=>{if(actx&&actx.state!=='running')actx.resume().catch(()=>{})});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&actx)actx.resume().catch(()=>{})});
 
-const sg=$('stage'),inPanel=e=>e.target.closest&&e.target.closest('#lib,#libScrim,#sheet,#setsheet,#markPanel,#fitPanel');
+const sg=$('stage'),inPanel=e=>e.target.closest&&e.target.closest('#lib,#libScrim,#sheet,#setsheet,#subsheet,#markPanel,#fitPanel');
 sg.addEventListener('touchstart',e=>{if(inPanel(e))return;
   if(e.touches.length===2){const[a,b]=e.touches;pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),done:false};swipe=null;clearTimeout(tapT);return}
   if(e.target!==tz||!v.src)return;
@@ -814,7 +1017,7 @@ $('test').onclick=()=>{clearTimeout(pingT);
 
 // ---------- controls auto-hide after 3 s ----------
 let uiT=0;
-function busy(){return !v.src||$('setsheet').classList.contains('on')||$('presets').classList.contains('on')||$('fitPanel').classList.contains('on')||$('lib').classList.contains('on')||$('sheet').classList.contains('on')||dragging}
+function busy(){return !v.src||$('setsheet').classList.contains('on')||$('subsheet').classList.contains('on')||$('presets').classList.contains('on')||$('fitPanel').classList.contains('on')||$('lib').classList.contains('on')||$('sheet').classList.contains('on')||dragging}
 let lastUse=Date.now();
 function showUI(){lastUse=Date.now();app.classList.remove('off');clearTimeout(uiT);uiT=setTimeout(hideUI,S.hide*1000)}
 function hideUI(){if($('presets').classList.contains('on')&&Date.now()-lastUse>6000)togglePresets(false);if(busy()){uiT=setTimeout(hideUI,S.hide*1000);return}app.classList.add('off')}
@@ -832,7 +1035,7 @@ if(role==='controller'&&/[?&]as=controller/.test(location.search))setTimeout(()=
 showUI();
 
 // ---------- auto-update: checks version.json; reloads by itself when no video is loaded ----------
-const VERSION='2026-12-08.8';let newVer='';
+const VERSION='2026-12-16.1';let newVer='';
 function doUpdate(){store.set('updated','1');location.replace(location.pathname+'?v='+encodeURIComponent(newVer)+location.hash)}
 const when=t=>{const d=new Date(+t),n=new Date(),hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'at '+hm:d.toLocaleDateString([],{day:'numeric',month:'short'})+', '+hm};
 let showVer=false,latest=false,updState='';
@@ -846,8 +1049,8 @@ async function checkUpdate(manual){if(manual)$('chk1').classList.add('spin');
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok){if(manual){updState='Could not check right now';paintUpd()}return}const j=await r.json();const nv=String(j.v||'');
     store.set('checkedAt',Date.now());
     if(!nv||nv===VERSION){latest=true;updState='';paintUpd();return}
-    newVer=nv;latest=false;updState=v.src?'Update found. Tap the green icon to update.':'Update found. Updating…';paintUpd();if(manual)flash(updState);
-    if(!v.src&&store.get('triedVer')!==nv){store.set('triedVer',nv);doUpdate()}else showUpdNow()}
+    const hasVid=!!(v.src||curFile);newVer=nv;latest=false;updState=hasVid?'Update found. Tap the green icon to update.':'Update found. Updating…';paintUpd();if(manual)flash(updState);
+    if(!hasVid&&store.get('triedVer')!==nv){store.set('triedVer',nv);doUpdate()}else showUpdNow()}
   catch(e){if(manual){updState='Could not check right now';paintUpd()}}
   finally{if(manual)setTimeout(()=>$('chk1').classList.remove('spin'),400)}}
 function showUpdNow(){$('updNow').hidden=false;$('chk1').classList.add('badge');$('libBtn').classList.add('badge')}
@@ -881,7 +1084,7 @@ $('themeOpts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(
 $('fitOpts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;S.startFit=b.dataset.fit;if(S.startFit!=='last')setFit(S.startFit,true);renderOpts();saveSettings(true)});
 function fillSettings(){for(const k of SKEYS){const el=$('s_'+k);if(!el)continue;if(el.type==='checkbox')el.checked=!!S[k];else{el.value=String(S[k]);if(el.tagName==='SELECT'&&el.value!==String(S[k])){const o=document.createElement('option');o.value=o.textContent=String(S[k]);el.appendChild(o);el.value=String(S[k])}}}}
 function saveSettings(quiet){store.set('settings:'+topic,enc(diffS()));markUrl();if($('code'))$('code').value=fullCode();if(!quiet)flash('Settings saved')}
-function applyAll(){applyTheme();skipLabels();setRate(rate);fillSettings();renderOpts()}
+function applyAll(){applyTheme();skipLabels();setRate(rate);fillSettings();renderOpts();subSize()}
 function readSettings(){for(const k of SKEYS){const el=$('s_'+k);if(!el)continue;let x=el.type==='checkbox'?el.checked:el.value;if(typeof DEF[k]==='number')x=parseFloat(x)||DEF[k];S[k]=x}
   if(!presetList().length)S.presets=DEF.presets;applyAll();saveSettings(true)}
 document.querySelectorAll('#setsheet .sg select,#setsheet .sg input').forEach(el=>el.addEventListener('change',readSettings));
@@ -920,7 +1123,7 @@ fillSettings();
 if(settingsFrom)setTimeout(()=>flash(settingsFrom==='link'?'Settings loaded from your link':'Settings loaded automatically'),wasUpd?2600:500);
 
 // ---------- keyboard ----------
-document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();toggle()}else if(e.key==='ArrowLeft')skip(-5);else if(e.key==='ArrowRight')skip(5)});
+document.addEventListener('keydown',e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();toggle()}else if(e.key==='ArrowLeft')skip(-5);else if(e.key==='ArrowRight')skip(5)});
 }
 </script>
 </body>

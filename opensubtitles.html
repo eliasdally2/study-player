@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Subtitles from OpenSubtitles</title>
+<style>
+/* same dark console as the player and its other guides */
+:root{--bg:#000;--bar:#0b1118;--line:#1c2b3d;--ink:#f2f2f2;--dim:#9a9ca3;--acc:#0b4f91;--accL:#7fb3e6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Helvetica Neue",Helvetica,Arial,-apple-system,sans-serif;padding:max(24px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 40px max(18px,env(safe-area-inset-left))}
+main{max-width:640px;margin:0 auto}
+h1{font-size:34px;line-height:1.1;margin:8px 0 6px}
+h2{font-size:20px;margin:0 0 6px}
+p,li{color:#c9cbd1}
+b{color:var(--ink)}
+a{color:var(--accL)}
+.box{background:#0a1a2e;border:1px solid var(--line);border-radius:16px;padding:16px;margin:18px 0}
+ol,ul{padding-left:22px}li{margin:6px 0}
+.note{font-size:14px;color:var(--dim)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Subtitles from OpenSubtitles</h1>
+  <p>The player can search OpenSubtitles for subtitles that match the video you are watching. It needs an API key from your own free OpenSubtitles account. Getting one takes a few minutes in any browser, and nothing is installed.</p>
+
+  <div class="box">
+    <h2>1. Create a free account</h2>
+    <ol>
+      <li>Open <a href="https://www.opensubtitles.com/" target="_blank" rel="noopener">opensubtitles.com</a> and sign up.</li>
+      <li>Confirm your email address with the message OpenSubtitles sends, then log in.</li>
+    </ol>
+  </div>
+
+  <div class="box">
+    <h2>2. Create an API key</h2>
+    <ol>
+      <li>Tap your profile picture at the top right and choose <b>API consumers</b>.</li>
+      <li>Tap <b>New consumer</b>, give it a name such as <b>Study Player</b>, and save it.</li>
+      <li>Copy the <b>API key</b> it shows.</li>
+    </ol>
+  </div>
+
+  <div class="box">
+    <h2>3. Add it to the player</h2>
+    <ol>
+      <li>On the player, open a video and tap <b>Subtitles</b> at the bottom right.</li>
+      <li>Paste the key and tap <b>Save</b>. The player first checks with OpenSubtitles that the key works.</li>
+      <li>The search box starts with the video’s name. Choose a language and tap <b>Search</b>, then tap a result to use it. A result marked <b>Matches this video file</b> was timed for this exact file.</li>
+    </ol>
+  </div>
+
+  <div class="box">
+    <h2>Good to know</h2>
+    <ul>
+      <li>Searching is free. OpenSubtitles allows only a few downloads a day; after a download, the Subtitles panel says how many are left.</li>
+      <li>A subtitle you download is kept on this device for that video, so watching it again does not use another download.</li>
+      <li>You can always use a subtitle file of your own: tap <b>Choose a subtitle file</b>, or put an .srt or .vtt file with the video’s name next to it in the folder.</li>
+      <li>If the timing is off, use <b>−0.5 s</b> and <b>+0.5 s</b>. The player remembers the timing for each video.</li>
+      <li>The key stays on this device. It is not in the player’s link, its pairing code or anything the remote sends, and it is only sent to OpenSubtitles.</li>
+    </ul>
+  </div>
+
+  <p class="note">The search sends OpenSubtitles the name in the search box, the language, and a short fingerprint of the video file (OpenSubtitles’ “movie hash”, worked out from the file’s size and its first and last 64 KB). The video itself never leaves the device.</p>
+</main>
+</body>
+</html>
