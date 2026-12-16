@@ -487,7 +487,7 @@ function flash(t,ms){const f=$('flash');f.textContent=t;f.classList.add('on');cl
 // ---------- full screen: entered automatically on your taps ----------
 const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
-function goFull(){if(standalone||fsEl()||!v.src)return;try{const r=app.requestFullscreen||app.webkitRequestFullscreen;if(r){const p=r.call(app);if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
+function goFull(){if(standalone||fsEl()||!(v.src||curFile))return;try{const r=app.requestFullscreen||app.webkitRequestFullscreen;if(r){const p=r.call(app);if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
 
 // ---------- files and library ----------
 const VID=/\.(mp4|m4v|mov|webm|mkv|avi|3gp|ts|m2ts|mts)$/i,SUBX=/\.(srt|vtt)$/i;
@@ -500,9 +500,7 @@ const natural=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base
 function pick(){$('file').value='';$('file').click()}
 function pickDir(){$('dir').value='';$('dir').click()}
 $('pick1').onclick=pick;$('pickDir1').onclick=pickDir;$('pickDir2').onclick=pickDir;
-let pendingSub=null; // a subtitle file picked together with the video
-$('file').onchange=()=>{const fs=[...$('file').files],f=fs.find(x=>VID.test(x.name)||/^video\//.test(x.type)),sf=fs.find(x=>SUBX.test(x.name));
-  if(f){pendingSub=sf||null;load(f,f.name)}else if(sf&&curKey)useSubFile(sf);else if(fs.length)flash('That is not a video')};
+$('file').onchange=()=>{const f=$('file').files[0];if(!f)return;if(VID.test(f.name)||/^video\//.test(f.type))load(f,f.name);else flash('That is not a video')};
 $('dir').addEventListener('cancel',()=>{resumeWanted=false});
 $('dir').onchange=()=>{
   const fs=[...$('dir').files].filter(f=>VID.test(f.name)||/^video\//.test(f.type));
@@ -515,24 +513,26 @@ $('dir').onchange=()=>{
   if(resumeWanted){resumeWanted=false;const it=findLast();if(it){selFolder=it.top;load(it.f,it.key);return}flash('Last video not found in that folder')}
   openLib();
 };
-function load(f,key){const n=++loadN;stopRx();$('err').hidden=true;if(v.getAttribute('src')){v.removeAttribute('src');try{v.load()}catch(e){}}if(url){URL.revokeObjectURL(url);url=null}
+function load(f,key){const n=++loadN;posReady=false;stopRx();$('err').hidden=true;if(v.getAttribute('src')){v.removeAttribute('src');try{v.load()}catch(e){}}if(url){URL.revokeObjectURL(url);url=null}
   curFile=f;triedRx=false;curKey=key;$('empty').style.display='none';app.classList.add('has');$('title').textContent=dname(f.name);store.set('last',key);
   subsFor(key);
-  if(REMUX.test(f.name)&&!v.canPlayType(/\.(ts|m2ts|mts)$/i.test(f.name)?'video/mp2t':'video/x-matroska'))viaRemux(f,n);
+  // MKV/TS: play() now, while this still counts as your tap, so the video may start with sound once it is ready
+  if(REMUX.test(f.name)&&!v.canPlayType(/\.(ts|m2ts|mts)$/i.test(f.name)?'video/mp2t':'video/x-matroska')){v.play().catch(()=>{});viaRemux(f,n)}
   else{url=URL.createObjectURL(f);v.src=url;v.playbackRate=rate;v.play().catch(()=>{})}
   renderLib();showUI()}
 // ---------- formats Safari can't open (MKV, MPEG-TS): repackaged on the device, picture and sound copied as they are ----------
 let rx=null,remuxMod=null,loadN=0,curFile=null,triedRx=false;
 const remuxLib=()=>remuxMod||(remuxMod=import('./remux.js?v='+encodeURIComponent(VERSION)).catch(e=>{remuxMod=null;throw e}));
 function stopRx(){if(rx){rx.destroy();rx=null}}
-function showErr(t){$('errTxt').textContent=t;$('err').hidden=false;showUI()}
+function showErr(t){$('errTxt').textContent=t;$('err').hidden=false;icon();wake(false);showUI()}
 async function viaRemux(f,n){triedRx=true;stopRx();
   try{const m=await remuxLib();if(n!==loadN)return;const p=S.resume?posOf(curKey):0,d=durOf(curKey);
-    const h=await m.play(f,v,{start:p>5&&(!d||p<d-5)?p:0,onError:e=>{if(n===loadN)showErr(e&&e.kind?e.message:'Playback stopped: this video can’t be read to the end.')}});
-    if(n!==loadN){h.destroy();return}rx=h;v.playbackRate=rate;v.play().catch(()=>{});
+    const h=await m.play(f,v,{start:p>5&&(!d||p<d-5)?p:0,isCurrent:()=>n===loadN,onError:e=>{if(n===loadN)showErr(e&&e.kind?e.message:'Playback stopped: this video can’t be read to the end.')}});
+    if(n!==loadN){h.destroy();return}rx=h;v.playbackRate=rate;
+    v.play().catch(e=>{if(n===loadN&&e&&e.name==='NotAllowedError'){icon();showUI();flash('Tap play to start')}});
     const i=h.info;if(i.noSound)flash('No sound: '+i.skippedAudio.join(', ')+' can’t play on this device',5000);
     else if(i.skippedAudio.length)flash('Sound: '+(i.audioLang||i.audio)+'. '+i.skippedAudio.join(', ')+' can’t play on this device',5000)}
-  catch(e){if(n!==loadN)return;const ext=(/\.([^.]+)$/.exec(f.name)||[])[1]||'';
+  catch(e){if(n!==loadN||e&&e.kind==='stale')return;const ext=(/\.([^.]+)$/.exec(f.name)||[])[1]||'';
     showErr(e&&e.kind==='format'?'This video’s format'+(ext?' ('+ext.toUpperCase()+')':'')+' can’t play on this device.':e&&e.kind?e.message:'The player couldn’t load what it needs for this format. Check the internet connection and try again.')}}
 v.addEventListener('error',()=>{const e=v.error;if(!e||e.code<3||!curFile)return; // 3: can't decode, 4: format not supported
   if(rx){showErr('This video’s picture or sound can’t be decoded on this device.');return}
@@ -611,10 +611,11 @@ if(last){const parts=last.split('/'),name=dname(parts.pop()),p=posOf(last);
   $('cont').hidden=false;
   $('cont').onclick=()=>{if(last.includes('/')){resumeWanted=true;pickDir()}else pick()}}
 // remember where you stopped in each video
-let saveT=0;
-v.addEventListener('loadedmetadata',()=>{v.playbackRate=rate;if(curKey&&v.duration&&isFinite(v.duration))store.set('dur:'+curKey,v.duration);const p=S.resume?posOf(curKey):0;if(p>5&&v.duration&&p<v.duration-5){v.currentTime=p;flash('Resumed at '+fmt(p))}});
-v.addEventListener('timeupdate',()=>{if(!curKey||Date.now()-saveT<3000)return;saveT=Date.now();store.set('pos:'+curKey,v.currentTime)});
-v.addEventListener('pause',()=>{if(curKey&&v.currentTime)store.set('pos:'+curKey,v.currentTime)});
+// posReady: switching videos resets the playhead to 0 a moment later; that must not be saved as the new video's position
+let saveT=0,posReady=false;
+v.addEventListener('loadedmetadata',()=>{v.playbackRate=rate;if(curKey&&v.duration&&isFinite(v.duration))store.set('dur:'+curKey,v.duration);const p=S.resume?posOf(curKey):0;if(p>5&&v.duration&&p<v.duration-5){v.currentTime=p;flash('Resumed at '+fmt(p))}posReady=true});
+v.addEventListener('timeupdate',()=>{if(!curKey||!posReady||Date.now()-saveT<3000)return;saveT=Date.now();store.set('pos:'+curKey,v.currentTime)});
+v.addEventListener('pause',()=>{if(curKey&&posReady&&v.currentTime)store.set('pos:'+curKey,v.currentTime)});
 v.addEventListener('ended',()=>{if(curKey){store.set('pos:'+curKey,-1);renderLib()}showUI()});
 
 // ---------- playback ----------
@@ -660,13 +661,19 @@ function parseSubs(t){t=String(t).replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');c
   for(const blk of t.split(/\n[ \t]*\n/)){const ls=blk.split('\n'),i=ls.findIndex(l=>l.includes('-->'));if(i<0)continue;
     const [a,b]=ls[i].split('-->'),st=ts(a),en=ts(b);if(!(en>st))continue;const tx=ls.slice(i+1).join('\n').trim();if(tx)out.push({s:st,e:en,t:tx})}
   return out.sort((x,y)=>x.s-y.s)}
-// only italic, bold and underline survive; other tags (fonts, colours, positions) are dropped
-const cueHtml=t=>esc(t.replace(/\{\\[^}]*\}/g,'').replace(/<(?!\/?[ibu]>)[^>]*>/gi,'')).replace(/&lt;(\/?[ibu])&gt;/gi,'<$1>');
+// only italic, bold and underline survive; other tags (fonts, colours, voices, positions) are dropped, and entities such
+// as &amp; are decoded once
+const ENT={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:'\u00a0',lrm:'\u200e',rlm:'\u200f'};
+function cueHtml(t){
+  t=String(t).replace(/[\u0001\u0002]/g,'').replace(/\{\\[^}]*\}/g,'').replace(/<(\/?)([ibu])(?:\.[^>]*)?>/gi,(m,c,x)=>'\u0001'+c+x.toLowerCase()+'\u0002').replace(/<[^>]*>/g,'')
+    .replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi,(m,d,h,nm)=>{if(nm)return ENT[nm.toLowerCase()]!=null?ENT[nm.toLowerCase()]:m;const c=d?+d:parseInt(h,16);return c>0&&c<0x110000?String.fromCodePoint(c):''});
+  return esc(t).replace(/\u0001(\/?[ibu])\u0002/g,'<$1>')}
 function renderSubs(){let id='';
   if(subOn&&cues.length){const t=v.currentTime-subShift;let lo=0,hi=cues.length-1,k=-1;
     while(lo<=hi){const m=(lo+hi)>>1;if(cues[m].s<=t){k=m;lo=m+1}else hi=m-1}
     const on=[];for(let j=k;j>=0&&j>k-10;j--)if(cues[j].e>t)on.unshift(j);id=on.join(',')}
-  if(id===shown)return;shown=id;$('subs').innerHTML=id?id.split(',').map(j=>'<span>'+cueHtml(cues[+j].t)+'</span>').join('<br>'):''}
+  if(id===shown)return;shown=id;const box=$('subs');box.textContent='';
+  if(id)id.split(',').forEach((j,x)=>{if(x)box.appendChild(document.createElement('br'));const s=document.createElement('span');s.innerHTML=cueHtml(cues[+j].t);box.appendChild(s)})}
 function subTick(){subRaf=0;renderSubs();if(subOn&&!v.paused)subRaf=requestAnimationFrame(subTick)}
 function subGo(){if(!subRaf&&subOn&&!v.paused)subRaf=requestAnimationFrame(subTick)}
 v.addEventListener('play',subGo);['timeupdate','seeking','seeked','pause'].forEach(n=>v.addEventListener(n,renderSubs));
@@ -678,23 +685,30 @@ function paintSubs(){const has=cues.length>0;$('subBtn').classList.toggle('on',s
 function setSubs(text,name,lang){const c=parseSubs(text);if(!c.length)return false;cues=c;subName=name||'Subtitles';subLang=lang||'';subOn=true;
   subShift=parseFloat(store.get('subShift:'+curKey))||0;shown=null;renderSubs();subGo();paintSubs();return true}
 function subsOff(){cues=[];subOn=false;subName='';subLang='';subShift=0;shown=null;renderSubs();paintSubs()}
-async function readText(f){if(f.size>5e6)return '';const b=new Uint8Array(await f.arrayBuffer());const enc=b[0]===0xFF&&b[1]===0xFE?'utf-16le':b[0]===0xFE&&b[1]===0xFF?'utf-16be':'utf-8';
-  try{return new TextDecoder(enc,{fatal:true}).decode(b)}catch(e){return new TextDecoder('windows-1252').decode(b)}}
+function subsHidden(){subOn=false;shown=null;renderSubs();paintSubs()}
+const CP={ru:1251,uk:1251,bg:1251,sr:1251,mk:1251,be:1251,el:1253,he:1255,ar:1256,fa:1256,tr:1254,pl:1250,cs:1250,sk:1250,hu:1250,ro:1250,hr:1250,sl:1250,bs:1250,vi:1258,th:874};
+const L3={rus:'ru',ukr:'uk',bul:'bg',srp:'sr',gre:'el',ell:'el',heb:'he',ara:'ar',per:'fa',fas:'fa',tur:'tr',pol:'pl',cze:'cs',ces:'cs',slo:'sk',slk:'sk',hun:'hu',rum:'ro',ron:'ro',hrv:'hr',slv:'sl',vie:'vi',tha:'th'};
+function decodeSub(b,lang){const enc=b[0]===0xFF&&b[1]===0xFE?'utf-16le':b[0]===0xFE&&b[1]===0xFF?'utf-16be':'utf-8';
+  try{return new TextDecoder(enc,{fatal:true}).decode(b)}catch(e){}
+  const l=String(lang||'').toLowerCase().split(/[-_]/)[0];try{return new TextDecoder('windows-'+(CP[l]||1252)).decode(b)}catch(e){return new TextDecoder('windows-1252').decode(b)}}
+// a language in the file name ("Film.ru.srt"), else the language last searched for
+function fileLang(n){const m=/\.([a-z]{2,3})(?:[-_][a-z]{2,4})?\.(?:srt|vtt)$/i.exec(n||''),c=m&&m[1].toLowerCase();return c&&(c.length===2?c:L3[c])||S.subLang||defLang()}
+async function readText(f){if(f.size>5e6)return '';return decodeSub(new Uint8Array(await f.arrayBuffer()),fileLang(f.name))}
 // kept per video, the 12 most recent
 function cacheSub(k,o){const list=(store.get('subList')||'').split('\n').filter(x=>x&&x!==k);list.push(k);
   while(list.length>12)store.del('sub:'+list.shift());
   for(;;){try{localStorage.setItem('sub:'+k,JSON.stringify(o));break}catch(e){if(list.length<=1)return;store.del('sub:'+list.shift())}}
   store.set('subList',list.join('\n'))}
 // a new video: a subtitle picked with it, else the one kept for it, else a subtitle file with its name in its folder
-async function subsFor(key){subsOff();const n=loadN,pick=pendingSub;pendingSub=null;
-  if(pick){useSubFile(pick,true);return}
+async function subsFor(key){subsOff();const n=loadN;
+  if($('subsheet').classList.contains('on'))openSubs(); // the panel is open: show this video's subtitles and name
   let o=null;try{o=JSON.parse(store.get('sub:'+key)||'null')}catch(e){}
-  if(o&&o.t&&setSubs(o.t,o.n,o.l)){if(store.get('subHide:'+key)){subOn=false;renderSubs();paintSubs()}return}
+  if(o&&o.t&&setSubs(o.t,o.n,o.l)){if(store.get('subHide:'+key))subsHidden();return}
   const sf=subsLib.get(key.toLowerCase().replace(/\.[^./]+$/,''));
-  if(sf){const t=await readText(sf).catch(()=>'');if(n===loadN&&t)setSubs(t,sf.name,'')}}
-async function useSubFile(f,quiet){const k=curKey;if(!k)return;const t=await readText(f).catch(()=>'');if(k!==curKey)return;
+  if(sf){const t=await readText(sf).catch(()=>'');if(n===loadN&&t&&setSubs(t,sf.name,'')&&store.get('subHide:'+key))subsHidden()}}
+async function useSubFile(f){const k=curKey;if(!k)return;const t=await readText(f).catch(()=>'');if(k!==curKey)return;
   if(!setSubs(t,f.name,'')){flash('No subtitles found in '+f.name);return}
-  cacheSub(k,{t,n:f.name,l:''});store.del('subHide:'+k);if(!quiet){closeSubs();flash('Subtitles on')}}
+  cacheSub(k,{t,n:f.name,l:''});store.del('subHide:'+k);closeSubs();flash('Subtitles on')}
 $('subPick').onclick=()=>{$('subFile').value='';$('subFile').click()};
 $('subFile').onchange=()=>{const f=$('subFile').files[0];if(f)useSubFile(f)};
 $('subTog').onclick=()=>{if(!cues.length)return;subOn=!subOn;if(subOn)store.del('subHide:'+curKey);else store.set('subHide:'+curKey,'1');shown=null;renderSubs();subGo();paintSubs()};
@@ -762,14 +776,15 @@ async function osDownload(i){const a=osList[i];if(!a||osBusy)return;const f=a.fi
   try{const j=await osFetch('/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file_id:f.file_id,sub_format:'srt'})});
     if(typeof j.remaining==='number')store.set('osLeft',JSON.stringify({n:j.remaining,at:Date.now(),reset:j.reset_time_utc||''}));
     if(!/^https:\/\//.test(j.link||''))throw new Error(j.message||'OpenSubtitles gave no file.');
-    let t='';try{const r=await fetch(j.link);if(r.ok)t=await r.text()}catch(e){}
+    let t='';try{const r=await fetch(j.link);if(r.ok)t=decodeSub(new Uint8Array(await r.arrayBuffer()),a.language)}catch(e){}
     if(!t){osSayH('OpenSubtitles didn’t let the player fetch the file itself. <a href="'+esc(j.link)+'" target="_blank" rel="noopener">Open the subtitle file</a>, save it to Files, then tap <b>Choose a subtitle file</b> below. '+esc(osLeft()));return}
-    if(k!==curKey)return;
-    if(!setSubs(t,name,a.language)){osSay('That subtitle file is empty. Try another one.');return}
-    cacheSub(k,{t,n:name,l:a.language||''});store.del('subHide:'+k);osSay('');paintKey();closeSubs();flash('Subtitles on'+(a.language?': '+langName(a.language):''))}
+    if(!parseSubs(t).length){osSay('That subtitle file is empty. Try another one.');return}
+    cacheSub(k,{t,n:name,l:a.language||''});store.del('subHide:'+k);osSay('');paintKey();
+    if(k!==curKey)return; // another video started meanwhile: kept for the one it was chosen for
+    setSubs(t,name,a.language);closeSubs();flash('Subtitles on'+(a.language?': '+langName(a.language):''))}
   catch(e){osSay(e.message)}finally{osBusy=false}}
 function openSubs(){if(!curKey){flash('Open a video first');return}
-  if(osQFor!==curKey){osQFor=curKey;$('osQ').value=guessName(curFile?curFile.name:curKey.split('/').pop());$('osRes').innerHTML='';osList=[];osSay('')}
+  if(osQFor!==curKey){osQFor=curKey;osSeq++;$('osQ').value=guessName(curFile?curFile.name:curKey.split('/').pop());$('osRes').innerHTML='';osList=[];osSay('')}
   if(!$('osLang').options.length)$('osLang').innerHTML=OSL.map(([c,n])=>'<option value="'+c+'">'+n+'</option>').join('');$('osLang').value=defLang();
   keyEdit=false;paintKey();paintSubs();$('subsheet').classList.add('on')}
 function closeSubs(){$('subsheet').classList.remove('on');showUI()}

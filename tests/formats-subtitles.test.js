@@ -189,5 +189,70 @@ test('in a folder, a subtitle file with the video’s name is used by itself, an
     await t.page.click('#vlist .it.vid');
     await t.page.waitForFunction(() => { const v = document.getElementById('v'); return v.readyState >= 2 && !v.paused }, null, { timeout: 20000 });
     await until(t, () => document.getElementById('subs').textContent === 'From the folder');
+    // turned off, they stay off when the video is opened again
+    await t.page.click('#subBtn');
+    await t.page.click('#subTog');
+    await t.page.click('#subDone');
+    await t.page.click('#libBtn');
+    await t.page.click('#vlist .it.vid');
+    await until(t, () => /^Turned off: /.test(document.getElementById('subNow').textContent));
+    assert.strictEqual(await subsShown(t), '');
+  } finally { await t.close(); fs.rmSync(dir, { recursive: true, force: true }) }
+});
+
+test('an MPEG-TS recording that begins in the middle of a picture plays from its first whole picture', async () => {
+  const t = await openPage();
+  try {
+    // midgop.ts: its first video frames depend on a picture that was cut off; the first whole one comes 1.7 s in
+    await openVideo(t, path.join(__dirname, 'midgop.ts'));
+    await until(t, () => document.getElementById('v').currentTime > 2.5);
+    const st = await t.page.evaluate(() => { const v = document.getElementById('v'); return { start: v.buffered.start(0), err: document.getElementById('err').hidden } });
+    assert.ok(st.start > 1.5 && st.start < 2, 'buffered from ' + st.start);
+    assert.strictEqual(st.err, true, 'an error was shown');
+  } finally { await t.close() }
+});
+
+test('switching videos: a slow MKV start never takes over the next video, and each video keeps its own resume point', async () => {
+  const t = await openPage();
+  try {
+    await likeSafari(t);
+    await t.page.evaluate(() => localStorage.setItem('pos:clip.webm', '10'));
+    // the MKV is still being opened when the next video is chosen in Files
+    const ver = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'version.json'), 'utf8')).v;
+    await t.page.evaluate(async ([n, ver]) => {
+      await import('./remux.js?v=' + encodeURIComponent(ver)); // already loaded, as after an earlier MKV
+      const get = async (p, name) => new File([await (await fetch(p)).blob()], name);
+      const mk = await get('tests/' + n, n), cl = await get('tests/clip.webm', 'clip.webm'), input = document.getElementById('file');
+      const choose = f => { const d = new DataTransfer(); d.items.add(f); input.files = d.files; input.dispatchEvent(new Event('change')) };
+      choose(mk); await new Promise(r => setTimeout(r, 0)); choose(cl);
+    }, [MKV_NAME, ver]);
+    await until(t, () => document.getElementById('v').currentTime >= 10);
+    await t.page.waitForTimeout(1500);
+    const st = await t.page.evaluate(() => { const v = document.getElementById('v'); return { dur: Math.round(v.duration), playing: !v.paused && v.currentTime >= 10, err: document.getElementById('err').hidden, title: document.getElementById('title').textContent } });
+    assert.deepStrictEqual(st, { dur: 30, playing: true, err: true, title: 'clip' });
+    // from a paused MKV to another video: the playhead going back to 0 must not be saved as the new video's position
+    await openVideo(t, MKV);
+    await t.page.evaluate(() => document.getElementById('v').pause());
+    await t.page.clock.fastForward(3500);
+    await t.page.evaluate(() => localStorage.setItem('pos:clip.webm', '10'));
+    await t.page.setInputFiles('#file', path.join(__dirname, 'clip.webm'));
+    await until(t, () => document.getElementById('v').currentTime >= 10);
+    assert.strictEqual(await $text(t, 'flash'), 'Resumed at 0:10');
+  } finally { await t.close() }
+});
+
+test('subtitle text: entities decoded once, only italic, bold and underline kept, older encodings read by language', async () => {
+  const t = await openPage();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'subs-')), vtt = path.join(dir, 'mine.vtt'), ru = path.join(dir, 'film.ru.srt');
+  fs.writeFileSync(vtt, 'WEBVTT\n\n00:00:00.000 --> 00:00:20.000\n<i>Unclosed &amp; open\n\n00:00:00.000 --> 00:00:20.000 align:start\nTom &amp; Jerry &lt;3 <c.yellow>x</c> <v Bob>hi</v> &#233;t&#xE9; <b.loud>bold</b>\n');
+  // Windows-1251, as older Russian subtitle files often are
+  fs.writeFileSync(ru, Buffer.from([...Buffer.from('1\n00:00:00,000 --> 00:00:20,000\n'), 0xCF, 0xF0, 0xE8, 0xE2, 0xE5, 0xF2, 0x0A]));
+  try {
+    await openVideo(t, MKV);
+    await t.page.setInputFiles('#subFile', vtt);
+    await until(t, () => document.getElementById('subs').textContent.includes('Jerry'));
+    assert.strictEqual(await t.page.$eval('#subs', e => e.innerHTML), '<span><i>Unclosed &amp; open</i></span><br><span>Tom &amp; Jerry &lt;3 x hi été <b>bold</b></span>');
+    await t.page.setInputFiles('#subFile', ru);
+    await until(t, () => document.getElementById('subs').textContent === 'Привет');
   } finally { await t.close(); fs.rmSync(dir, { recursive: true, force: true }) }
 });
