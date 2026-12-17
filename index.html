@@ -200,16 +200,18 @@ details.adv .sg{border-top:0;margin-top:0}
 #subs span{background:rgba(0,0,0,.78);color:#fff;font:600 var(--subfs,clamp(18px,3.1vw,36px))/1.35 var(--ff);padding:.06em .4em;border-radius:.25em;white-space:pre-line;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 #subs i{font-style:italic}
 #err{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:max-content;max-width:min(560px,88vw);padding:18px 22px;border-radius:16px;background:rgba(6,18,34,.94);border:1.5px solid var(--bad);text-align:center;pointer-events:none}
-#resume{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;width:min(440px,88vw);padding:21px;border-radius:13px;background:rgba(6,18,34,.94);border:1px solid var(--line);display:grid;gap:13px;text-align:center;animation:cardIn .22s ease-out}
-#resume[hidden]{display:none}
-#resume p{margin:0;font-size:17px;line-height:1.35;font-variant-numeric:tabular-nums;color:var(--ink)}
+#resume,#upnext{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;width:min(440px,88vw);padding:21px;border-radius:13px;background:rgba(6,18,34,.94);border:1px solid var(--line);display:grid;gap:13px;text-align:center;animation:cardIn .22s ease-out}
+#resume[hidden],#upnext[hidden]{display:none}
+#resume p,#upnext p{margin:0;font-size:17px;line-height:1.35;font-variant-numeric:tabular-nums;color:var(--ink)}
 #resume .pbar{width:100%}
 .rsb{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .rsb .pick{min-height:44px;padding:0 21px;font-size:17px;border-radius:8px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
 .rsb svg{width:20px;height:20px;fill:currentColor}
-#app.asking #mid{visibility:hidden}
+#app.asking #mid,#app.upnext #mid{visibility:hidden}
+#upnext small{display:block;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;margin-bottom:5px}
+#upnext b{display:block;font-size:19px;overflow-wrap:anywhere}
 @keyframes cardIn{from{opacity:0;transform:translate(-50%,-50%) scale(.95)}}
-@media (prefers-reduced-motion:reduce){#resume{animation:none}}
+@media (prefers-reduced-motion:reduce){#resume,#upnext{animation:none}}
 #err b{display:block;font-size:19px;margin-bottom:6px}
 #err p{margin:0;color:#d5deea;font-size:15px}
 .rt{display:flex;gap:10px;align-items:center}
@@ -322,6 +324,7 @@ details.adv .sg{border-top:0;margin-top:0}
     <div id="touch"></div>
     <div id="subs"></div>
     <div id="resume" role="dialog" aria-labelledby="rsTxt" hidden><p id="rsTxt"></p><span class="pbar"><u id="rsBar"></u></span><div class="rsb"><button class="pick" id="rsGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Resume</button><button class="pick pick2" id="rsOver">Start over</button></div></div>
+    <div id="upnext" class="card" role="dialog" aria-labelledby="unTxt" hidden><p><small id="unTxt">Up next</small><b id="unName"></b></p><div class="rsb"><button class="pick" id="unGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Play next</button><button class="pick pick2" id="unStay">Close</button></div></div>
     <div id="err" role="alert" hidden><b>Can’t play this video</b><p id="errTxt"></p></div>
     <div class="ripple l" id="rl"><span class="hudpill"><svg viewBox="0 0 24 24"><path d="M11 6v12l-8.5-6zm9.5 0v12L12 12z"/></svg><b id="rlt">5 s</b></span></div>
     <div class="ripple r" id="rr"><span class="hudpill"><b id="rrt">5 s</b><svg viewBox="0 0 24 24"><path d="M13 6v12l8.5-6zM3.5 6v12L12 12z"/></svg></span></div>
@@ -403,6 +406,7 @@ details.adv .sg{border-top:0;margin-top:0}
             <label>Hide controls after<select id="s_hide"><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="8">8 s</option></select></label>
             <label class="chkrow"><input type="checkbox" id="s_bgPause"> Pause when the player goes to the background</label>
             <label>When I open a video I stopped partway<select id="s_resumeMode"><option value="ask">Ask me</option><option value="auto">Resume automatically</option><option value="start">Start from the beginning</option></select></label>
+            <label>When a video ends<select id="s_atEnd"><option value="stop">Stop</option><option value="show">Show the next video</option><option value="auto">Play the next video automatically</option></select></label>
             <label class="chkrow"><input type="checkbox" id="s_onePlayer"> One player at a time: the player opened last takes over the remote and the others pause (sends a message each time it opens or comes to the front)</label>
             <div class="wide"><button id="setReset">Restore default settings</button> <span class="note">Your pairing and watched marks stay.</span></div>
           </div>
@@ -485,7 +489,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 // ---------- personal settings, saved with the pairing ----------
 if(/[?&]as=controller/.test(location.search))store.set('role','controller');
 let role=store.get('role')||'';
-const DEF={startSpeed:'last',step:0.1,presets:'1, 1.25, 1.5, 2, 2.25, 2.5',skip:5,label:3,scrub:120,volSens:'normal',startVol:'last',startFit:'last',hide:3,theme:'blue',bgPause:true,resumeMode:'ask',onePlayer:false,subLang:'',subSize:'m'};
+const DEF={startSpeed:'last',step:0.1,presets:'1, 1.25, 1.5, 2, 2.25, 2.5',skip:5,label:3,scrub:120,volSens:'normal',startVol:'last',startFit:'last',hide:3,theme:'blue',bgPause:true,resumeMode:'ask',atEnd:'show',onePlayer:false,subLang:'',subSize:'m'};
 // themes follow dark-UI practice: blue-tinted dark surfaces (not pure black), one deep fill colour and one light, desaturated accent for text and the seek bar
 const THEMES={
  blue:['Navy (default)','#003b73','#7fb3e6','#0b4f91','rgba(0,40,82,.5)','#0b1118','#1c2b3d','#0f1824','#13233a','#0d2440'],
@@ -500,7 +504,7 @@ const enc=o=>{try{return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).r
 const dec=t=>{try{return JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}};
 function clean(o){const r={};if(!o||typeof o!=='object')return r;
   if(o.resume===false&&o.resumeMode==null)o={...o,resumeMode:'start'}; // the old "Resume each video where I stopped" switch, off
-  if(o.resumeMode!=null&&!['ask','auto','start'].includes(o.resumeMode)){o={...o};delete o.resumeMode}for(const k in DEF)if(k in o&&typeof o[k]===typeof DEF[k])r[k]=o[k];return r}
+  for(const[k,ok]of[['resumeMode',['ask','auto','start']],['atEnd',['stop','show','auto']]])if(o[k]!=null&&!ok.includes(o[k])){o={...o};delete o[k]}for(const k in DEF)if(k in o&&typeof o[k]===typeof DEF[k])r[k]=o[k];return r}
 const hashM=PAIR.exec(decodeURIComponent(location.hash.slice(1)));
 let S={...DEF},settingsFrom='';
 function loadSettings(tp,fallback){const local=dec(store.get('settings:'+tp)||'');
@@ -546,7 +550,7 @@ $('dir').onchange=()=>{
   if(resumeWanted){resumeWanted=false;const it=findLast();if(it){selFolder=it.top;load(it.f,it.key,{resume:true});return}flash('Last video not found in that folder')}
   openLib();
 };
-function load(f,key,opt){const n=++loadN;hideAsk();bufOff();posReady=false;stopRx();$('err').hidden=true;if(v.getAttribute('src')){v.removeAttribute('src');try{v.load()}catch(e){}}if(url){URL.revokeObjectURL(url);url=null}
+function load(f,key,opt){const n=++loadN;hideAsk();hideNext();bufOff();posReady=false;stopRx();$('err').hidden=true;if(v.getAttribute('src')){v.removeAttribute('src');try{v.load()}catch(e){}}if(url){URL.revokeObjectURL(url);url=null}
   curFile=f;triedRx=false;curKey=key;$('empty').style.display='none';app.classList.add('has');$('title').textContent=dname(f.name);store.set('last',key);
   const sp=resumeSpot(key),mode=opt&&opt.resume?'auto':S.resumeMode;
   spotP=sp&&mode!=='start'?sp.p:0;spotSeen=sp?sp.at:0;startAt=spotP?Math.max(0,spotP-RW):0;flashResume=!!spotP&&mode==='auto';
@@ -672,7 +676,7 @@ function savePos(){if(!curKey||!posReady||asking)return;const t=v.currentTime,d=
   store.set('pos:'+curKey,d&&isFinite(d)&&t>d-10?-1:t);store.set('seen:'+curKey,Date.now())}
 v.addEventListener('timeupdate',()=>{if(Date.now()-saveT<3000)return;saveT=Date.now();savePos()});
 v.addEventListener('pause',savePos);
-v.addEventListener('ended',()=>{if(curKey){store.set('pos:'+curKey,-1);store.set('seen:'+curKey,Date.now());renderLib()}showUI()});
+v.addEventListener('ended',()=>{if(curKey){store.set('pos:'+curKey,-1);store.set('seen:'+curKey,Date.now());renderLib()}const nx=nextOf(curKey);if(nx>=0&&S.atEnd!=='stop')showNext(nx);showUI()});
 // ---------- where a video starts: ask, resume or start over ----------
 const RW=3; // resuming goes back this many seconds, to catch the sentence you were in
 let startAt=0,spotP=0,spotSeen=0,asking=false,flashResume=false,contWanted=false;
@@ -690,6 +694,20 @@ $('rsGo').onclick=()=>{answered();v.play().catch(()=>{})};
 $('rsOver').onclick=()=>{startAt=spotP=0;answered();v.currentTime=0;v.play().catch(()=>{})};
 // any start of playback answers the question: the remote's play, the space bar, the play button
 v.addEventListener('playing',()=>{if(asking)answered()});
+// ---------- Up next: when a video ends, the next one in the same folder ----------
+let upNx=-1,upT=0,upN=0;
+function nextOf(k){const i=lib.findIndex(it=>it.key===k);return i>=0&&i+1<lib.length&&lib[i+1].top===lib[i].top?i+1:-1}
+function paintNext(){$('unTxt').textContent=upT?'Up next in '+upN+' s':'Up next'}
+function showNext(i){hideNext();upNx=i;$('unName').textContent=dname(lib[i].name);
+  if(S.atEnd==='auto'){upN=5;upT=setInterval(()=>{if(--upN<=0)goNext();else paintNext()},1000)}
+  paintNext();app.classList.add('upnext');$('upnext').hidden=false}
+function hideNext(){clearInterval(upT);upT=0;upNx=-1;app.classList.remove('upnext');$('upnext').hidden=true}
+function goNext(){const i=upNx;hideNext();if(i>=0&&lib[i])load(lib[i].f,lib[i].key)}
+$('unGo').onclick=()=>{goNext();goFull()};
+$('unStay').onclick=hideNext;
+// playing the video that ended again, or moving in it, puts the card away
+v.addEventListener('play',()=>{if(upNx>=0)hideNext()});
+v.addEventListener('seeking',()=>{if(upNx>=0&&!v.ended)hideNext()});
 
 // ---------- playback ----------
 let rate=S.startSpeed==='last'?(parseFloat(store.get('rate'))||1):(parseFloat(S.startSpeed)||1);
@@ -1052,7 +1070,7 @@ function pub(body){const full=body+'.'+key;ownSent.add(full);if(ownSent.size>50)
 // with "One player at a time" off (the default) the player never claims and ignores other players' claims
 const me=randKey(10);let active=true,lastClaim=0;
 function claim(){if(role==='controller')return;active=true;$('standby').classList.remove('on');if(!S.onePlayer||!fb||Date.now()-lastClaim<1500)return;lastClaim=Date.now();pub('claim-'+me).catch(()=>{})}
-function standby(){active=false;v.pause();$('standby').classList.add('on')}
+function standby(){active=false;hideNext();v.pause();$('standby').classList.add('on')}
 $('useHere').onclick=()=>{claim();showUI()};
 function cmd(c){
   if(role==='controller'){if(c.startsWith('pong-')&&c.slice(5)===pingId){pingId='';clearTimeout(pingT);$('cdot').className='sdot ok';$('cstt').textContent='';flash('The player answered')}return}
@@ -1061,7 +1079,9 @@ function cmd(c){
   if(c.startsWith('ping-')){pub('pong-'+c.slice(5)).catch(()=>{});lastCmd={c:'test from the controller',at:Date.now()};gotCmd=true;paintStat();flash('Test from the controller received');return}
   // remote commands show nothing on the player (no controls, seek bar or message), so nothing covers text in the video
   const wasPlaying=!v.paused;
-  if(c==='toggle'||c==='playpause')toggle();
+  if(upNx>=0&&(c==='toggle'||c==='playpause'||c==='play')){goNext();hideNow()}
+  else if(upNx>=0&&c==='pause')hideNext();
+  else if(c==='toggle'||c==='playpause')toggle();
   else if(c==='play')play();
   else if(c==='pause')v.pause();
   else if(c==='back5'||c==='rewind')skip(-S.skip,true);

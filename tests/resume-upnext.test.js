@@ -231,3 +231,104 @@ test('with Reduce Motion the wait is a still label that says what is being read'
     assert.deepStrictEqual(st, { shown: true, label: 'Reading the video', spin: 'none' });
   } finally { await t.close() }
 });
+
+// ---------- Up next: the next video in the same course folder ----------
+const fs = require('fs'), os = require('os');
+function course() { // Course/Week 1/a.webm, Course/Week 1/b.webm, Course/Week 2/c.webm (30 s each)
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'course-'));
+  for (const [w, n] of [['Week 1', 'a'], ['Week 1', 'b'], ['Week 2', 'c']]) {
+    fs.mkdirSync(path.join(dir, 'Course', w), { recursive: true });
+    fs.copyFileSync(CLIP, path.join(dir, 'Course', w, n + '.webm'));
+  }
+  return { root: path.join(dir, 'Course'), done: () => fs.rmSync(dir, { recursive: true, force: true }) };
+}
+async function playFromLibrary(t, folder, name) {
+  if (!(await t.page.evaluate(() => document.getElementById('lib').classList.contains('on')))) await t.page.click('#libBtn');
+  await t.page.click(`#flist .it.fold[data-f="${folder}"]`);
+  const i = await t.page.evaluate(n => [...document.querySelectorAll('#vlist .it.vid')].find(b => b.querySelector('b').textContent === n).dataset.i, name);
+  await t.page.click(`#vlist [data-i="${i}"]`);
+  await until(t, n => document.getElementById('title').textContent === n && !document.getElementById('v').paused, name);
+}
+async function playToEnd(t) {
+  await until(t, () => isFinite(document.getElementById('v').duration));
+  await t.page.evaluate(() => { const v = document.getElementById('v'); v.currentTime = v.duration - 0.6 });
+  await until(t, () => document.getElementById('v').ended);
+}
+const upNext = t => t.page.evaluate(() => ({ shown: !document.getElementById('upnext').hidden, txt: document.getElementById('unTxt').textContent, name: document.getElementById('unName').textContent }));
+const title = t => t.page.textContent('#title');
+async function withCourse(fn) {
+  const c = course(), t = await openPage();
+  try {
+    await t.page.setInputFiles('#dir', c.root);
+    await until(t, () => document.querySelector('#flist .it.fold'));
+    await fn(t);
+  } finally { await t.close(); c.done() }
+}
+
+test('when a video in a folder ends the next one is offered, and Play next opens it', () => withCourse(async t => {
+  await playFromLibrary(t, 'Week 1', 'a');
+  await playToEnd(t);
+  await until(t, () => !document.getElementById('upnext').hidden);
+  assert.deepStrictEqual(await upNext(t), { shown: true, txt: 'Up next', name: 'b' });
+  assert.strictEqual(await t.page.textContent('#unGo'), 'Play next');
+  assert.strictEqual(await t.page.textContent('#unStay'), 'Close');
+  await t.page.click('#unGo');
+  await until(t, () => document.getElementById('title').textContent === 'b' && !document.getElementById('v').paused);
+  assert.strictEqual((await upNext(t)).shown, false);
+}));
+
+test('Close stays on the video that ended, and the last video of a folder offers nothing', () => withCourse(async t => {
+  await playFromLibrary(t, 'Week 1', 'a');
+  await playToEnd(t);
+  await until(t, () => !document.getElementById('upnext').hidden);
+  await t.page.click('#unStay');
+  assert.strictEqual((await upNext(t)).shown, false);
+  assert.strictEqual(await title(t), 'a');
+  await playFromLibrary(t, 'Week 1', 'b');
+  await playToEnd(t);
+  await t.page.waitForTimeout(800);
+  assert.strictEqual((await upNext(t)).shown, false, 'offered a video from another folder');
+}));
+
+test('"Play the next video automatically" counts down 5 s, and opening another video stops it', () => withCourse(async t => {
+  await t.page.evaluate(() => { const el = document.getElementById('s_atEnd'); el.value = 'auto'; el.dispatchEvent(new Event('change')) });
+  await playFromLibrary(t, 'Week 1', 'a');
+  await playToEnd(t);
+  await until(t, () => !document.getElementById('upnext').hidden);
+  assert.strictEqual((await upNext(t)).txt, 'Up next in 5 s');
+  await t.page.clock.runFor(2000);
+  assert.strictEqual((await upNext(t)).txt, 'Up next in 3 s');
+  await t.page.clock.runFor(3200);
+  await until(t, () => document.getElementById('title').textContent === 'b');
+  await playFromLibrary(t, 'Week 1', 'a');
+  await playToEnd(t);
+  await until(t, () => !document.getElementById('upnext').hidden);
+  await playFromLibrary(t, 'Week 2', 'c');
+  await t.page.clock.runFor(6000);
+  assert.strictEqual(await title(t), 'c', 'the countdown went on after another video was opened');
+}));
+
+test('with "Stop" nothing is offered, and a single picked video offers nothing', () => withCourse(async t => {
+  await t.page.evaluate(() => { const el = document.getElementById('s_atEnd'); el.value = 'stop'; el.dispatchEvent(new Event('change')) });
+  assert.deepStrictEqual(await t.page.$$eval('#s_atEnd option', os => os.map(o => o.textContent)), ['Stop', 'Show the next video', 'Play the next video automatically']);
+  await playFromLibrary(t, 'Week 1', 'a');
+  await playToEnd(t);
+  await t.page.waitForTimeout(800);
+  assert.strictEqual((await upNext(t)).shown, false);
+  await t.page.evaluate(() => { const el = document.getElementById('s_atEnd'); el.value = 'show'; el.dispatchEvent(new Event('change')) });
+  await t.page.setInputFiles('#file', CLIP);
+  await until(t, () => !document.getElementById('v').paused);
+  await playToEnd(t);
+  await t.page.waitForTimeout(800);
+  assert.strictEqual((await upNext(t)).shown, false);
+}));
+
+test('the remote’s play while Up next shows opens the next video and shows nothing', () => withCourse(async t => {
+  await playFromLibrary(t, 'Week 1', 'a');
+  await playToEnd(t);
+  await until(t, () => !document.getElementById('upnext').hidden);
+  await t.fb.shortcut('play');
+  await until(t, () => document.getElementById('title').textContent === 'b' && !document.getElementById('v').paused);
+  const st = await t.page.evaluate(() => ({ up: !document.getElementById('upnext').hidden, off: document.getElementById('app').classList.contains('off'), flash: document.getElementById('flash').classList.contains('on') }));
+  assert.deepStrictEqual(st, { up: false, off: true, flash: false });
+}));
