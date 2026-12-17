@@ -537,3 +537,73 @@ test('if the device refuses to start a video, its play button shows at once', as
     assert.deepStrictEqual(await t.page.evaluate(() => ({ mid: window.__mid, ready: window.__ready })), { mid: 'visible', ready: false });
   } finally { await t.close() }
 });
+
+// ---------- small things left over from the first round ----------
+test('Play next opens the video the card names, even after another folder is chosen', () => withCourse(async t => {
+  await playFromLibrary(t, 'Week 1', 'a');
+  await playToEnd(t);
+  await until(t, () => !document.getElementById('upnext').hidden);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'other-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'Other', 'Part 1'), { recursive: true });
+    for (const n of ['x', 'y', 'z']) fs.copyFileSync(CLIP, path.join(dir, 'Other', 'Part 1', n + '.webm'));
+    await t.page.setInputFiles('#dir', path.join(dir, 'Other'));
+    await until(t, () => document.querySelector('#flist .it.fold[data-f="Part 1"]'));
+    await t.page.evaluate(() => document.getElementById('libScrim').click());
+    assert.strictEqual((await upNext(t)).name, 'b');
+    await t.page.click('#unGo');
+    await until(t, () => document.getElementById('title').textContent !== 'a' && !document.getElementById('v').paused);
+    assert.strictEqual(await title(t), 'b');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+}));
+
+test('a stop just under an hour or a day ago reads "an hour ago" and "yesterday"', async () => {
+  const t = await openPage();
+  try {
+    for (const [days, says] of [[59.7 / 1440, 'an hour ago'], [23.7 / 24, 'yesterday'], [3 / 1440, '3 minutes ago']]) {
+      await t.page.reload();
+      await stoppedAt(t, 'clip.webm', 20, { daysAgo: days });
+      await open(t);
+      await until(t, () => !document.getElementById('resume').hidden);
+      assert.strictEqual(await t.page.textContent('#rsTxt'), 'You stopped at 0:20 of 0:30 · ' + says);
+    }
+  } finally { await t.close() }
+});
+
+test('"Continue where you left off" gives a time only when the video will resume there', async () => {
+  const t = await openPage();
+  try {
+    for (const [p, sub] of [[5, 'Week 1'], [20, 'Week 1 · at 0:20'], [-1, 'Week 1 · watched']]) {
+      await t.page.evaluate(([p]) => { localStorage.setItem('last', 'Course/Week 1/a.webm'); localStorage.setItem('pos:Course/Week 1/a.webm', String(p)) }, [p]);
+      await t.page.reload();
+      assert.strictEqual(await t.page.textContent('#contSub'), sub);
+    }
+  } finally { await t.close() }
+});
+
+test('on a phone a long dotted name breaks between its parts, never inside a word', async () => {
+  const { devices } = require('playwright');
+  const { defaultBrowserType, ...phone } = devices['iPhone 8'];
+  const t = await openPage({ context: phone });
+  try {
+    await t.page.evaluate(LIKE_SAFARI);
+    const release = await slowRemux(t);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dotted-')), f = path.join(dir, 'Introduction.To.Molecular.Biology.Lecture.Twelve.Membranes.mkv');
+    fs.copyFileSync(MKV, f);
+    await t.page.setInputFiles('#file', f);
+    fs.rmSync(dir, { recursive: true, force: true });
+    await until(t, () => !document.getElementById('opening').hidden);
+    const r = await t.page.evaluate(() => {
+      const el = document.getElementById('opTxt'), w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), cs = [];
+      for (let n; (n = w.nextNode());) for (let i = 0; i < n.length; i++) {
+        const g = document.createRange(); g.setStart(n, i); g.setEnd(n, i + 1); cs.push({ c: n.data[i], top: Math.round(g.getBoundingClientRect().top) });
+      }
+      const at = []; for (let i = 1; i < cs.length; i++) if (cs[i].top > cs[i - 1].top + 2) at.push(cs[i - 1].c + '|' + cs[i].c);
+      return { text: el.textContent, at };
+    });
+    assert.strictEqual(r.text, 'Preparing Introduction.To.Molecular.Biology.Lecture.Twelve.Membranes');
+    assert.ok(r.at.length >= 1, 'the name fits on one line, so the test proves nothing');
+    assert.deepStrictEqual(r.at.filter(b => !/^[ ._-]\|/.test(b)), [], 'broke inside a word: ' + JSON.stringify(r.at));
+    release();
+  } finally { await t.close() }
+});

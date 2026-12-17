@@ -532,6 +532,8 @@ let lib=[],curKey='',selFolder=null;const MAIN='Main folder';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // shown name: no file ending, and no leading 3-digit number + space (sorting still uses the full name)
 const dname=n=>String(n).replace(/\.[^.]+$/,'').replace(/^\d{3}\s+/,'')||String(n);
+// a name with dots or underscores for spaces (Some.Show.S01E02) may wrap after each of them, so a long one breaks between its parts, not inside a word
+function nameTo(el,t){el.textContent='';String(t).replace(/([._])(?=[^._])/g,'$1\n').split('\n').forEach((x,i)=>{if(i)el.append(document.createElement('wbr'));el.append(x)})}
 const natural=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
 function pick(){$('file').value='';$('file').click()}
 function pickDir(){$('dir').value='';$('dir').click()}
@@ -570,7 +572,7 @@ function stopRx(){if(rx){rx.destroy();rx=null}}
 function showErr(t){hideOpening(true);bufOff();hideAsk();hideNext();$('errTxt').textContent=t;$('err').hidden=false;icon();wake(false);showUI()}
 // ---------- opening: the video's name where its picture will be, until the first picture ----------
 let opT=0;
-function showOpening(f,rem){clearTimeout(opT);const o=$('opening');o.classList.remove('gone');$('opTxt').textContent=(rem?'Preparing ':'Opening ')+dname(f.name);o.hidden=false;app.classList.add('opening')}
+function showOpening(f,rem){clearTimeout(opT);const o=$('opening');o.classList.remove('gone');nameTo($('opTxt'),(rem?'Preparing ':'Opening ')+dname(f.name));o.hidden=false;app.classList.add('opening')}
 function hideOpening(now){const o=$('opening'),done=()=>{o.hidden=true;o.classList.remove('gone');app.classList.remove('opening')};clearTimeout(opT);if(o.hidden||now){done();return}o.classList.add('gone');opT=setTimeout(done,200)} // the centre buttons come back once the name has gone
 function pictureIn(){if(v.readyState>=2&&!v.classList.contains('ready')){v.classList.add('ready');hideOpening()}}
 ['loadeddata','canplay','playing','seeked','timeupdate'].forEach(n=>v.addEventListener(n,pictureIn));
@@ -660,8 +662,8 @@ let resumeWanted=false;
 const last=store.get('last');
 function findLast(){if(!last)return null;const rel=k=>k.split('/').slice(1).join('/'),base=k=>k.split('/').pop();
   return lib.find(it=>it.key===last)||lib.find(it=>rel(it.key)&&rel(it.key)===rel(last))||lib.find(it=>base(it.key)===base(last))}
-if(last){const parts=last.split('/'),name=dname(parts.pop()),p=posOf(last);
-  $('contName').textContent=name;$('contSub').textContent=(parts.slice(1).join(' / ')||parts[0]||'')+(p>0?' · at '+fmt(p):p<0?' · watched':'');
+if(last){const parts=last.split('/'),name=dname(parts.pop()),p=posOf(last),sp=resumeSpot(last);
+  nameTo($('contName'),name);$('contSub').textContent=(parts.slice(1).join(' / ')||parts[0]||'')+(sp?' · at '+fmt(sp.p):p<0?' · watched':'');
   $('cont').hidden=false;
   $('cont').onclick=()=>{if(last.includes('/')){resumeWanted=true;pickDir()}else{contWanted=true;pick()}}}
 // remember where you stopped in each video
@@ -683,8 +685,8 @@ const RW=3; // resuming goes back this many seconds, to catch the sentence you w
 let startAt=0,spotP=0,spotHold=0,spotSeen=0,asking=false,flashResume=false,contWanted=false;
 // the saved spot, unless it is in the first 10 s or (when the length is known) the last 10 s
 function resumeSpot(k){const p=posOf(k),d=durOf(k);if(!(p>=10)||(d&&p>d-10))return null;return{p,d,at:+store.get('seen:'+k)||0}}
-function ago(ms){if(!ms)return '';const s=(Date.now()-ms)/1000,m=s/60,h=m/60,dd=Math.floor(h/24);
-  return s<90?'just now':m<60?Math.round(m)+' minutes ago':h<24?(Math.round(h)===1?'an hour ago':Math.round(h)+' hours ago'):dd===1?'yesterday':dd<7?dd+' days ago':new Date(ms).toLocaleDateString(undefined,{day:'numeric',month:'short'})}
+function ago(ms){if(!ms)return '';const s=(Date.now()-ms)/1000,m=Math.round(s/60),h=Math.round(s/3600),dd=Math.max(1,Math.floor(s/86400));
+  return s<90?'just now':m<60?m+' minutes ago':h<24?(h===1?'an hour ago':h+' hours ago'):dd===1?'yesterday':dd<7?dd+' days ago':new Date(ms).toLocaleDateString(undefined,{day:'numeric',month:'short'})}
 function paintAsk(){const d=v.duration&&isFinite(v.duration)?v.duration:durOf(curKey);
   $('rsTxt').textContent='You stopped at '+fmt(spotP)+(d?' of '+fmt(d):'')+(spotSeen?' · '+ago(spotSeen):'');
   $('rsBar').style.width=(d?Math.min(100,spotP/d*100):0).toFixed(1)+'%'}
@@ -696,19 +698,19 @@ $('rsOver').onclick=()=>{startAt=spotP=spotHold=0;answered();v.currentTime=0;v.p
 // any start of playback answers the question: the remote's play, the space bar, the play button
 v.addEventListener('playing',()=>{if(asking)answered()});
 // ---------- Up next: when a video ends, the next one in the same folder ----------
-let upNx=-1,upT=0,upN=0;
+let upIt=null,upT=0,upN=0; // the video the card names (kept, not its place in the list, which a new folder changes)
 function nextOf(k){const i=lib.findIndex(it=>it.key===k);return i>=0&&i+1<lib.length&&lib[i+1].top===lib[i].top?i+1:-1}
 function paintNext(){$('unTxt').textContent=upT?'Up next in '+upN+' s':'Up next'}
-function showNext(i){hideNext();upNx=i;$('unName').textContent=dname(lib[i].name);
+function showNext(i){hideNext();upIt=lib[i];nameTo($('unName'),dname(upIt.name));
   if(S.atEnd==='auto'){upN=5;upT=setInterval(()=>{if(busy())return;if(--upN<=0)goNext();else paintNext()},1000)}
   paintNext();app.classList.add('upnext');$('upnext').hidden=false}
-function hideNext(){clearInterval(upT);upT=0;upNx=-1;app.classList.remove('upnext');$('upnext').hidden=true}
-function goNext(opt){const i=upNx;hideNext();if(i>=0&&lib[i])load(lib[i].f,lib[i].key,opt)}
+function hideNext(){clearInterval(upT);upT=0;upIt=null;app.classList.remove('upnext');$('upnext').hidden=true}
+function goNext(opt){const it=upIt;hideNext();if(it)load(it.f,it.key,opt)}
 $('unGo').onclick=()=>{goNext();goFull()};
 $('unStay').onclick=hideNext;
 // playing the video that ended again, or moving in it, puts the card away
-v.addEventListener('play',()=>{if(upNx>=0)hideNext()});
-v.addEventListener('seeking',()=>{if(upNx>=0&&!v.ended)hideNext()});
+v.addEventListener('play',()=>{if(upIt)hideNext()});
+v.addEventListener('seeking',()=>{if(upIt&&!v.ended)hideNext()});
 
 // ---------- playback ----------
 let rate=S.startSpeed==='last'?(parseFloat(store.get('rate'))||1):(parseFloat(S.startSpeed)||1);
@@ -1080,9 +1082,9 @@ function cmd(c){
   if(c.startsWith('ping-')){pub('pong-'+c.slice(5)).catch(()=>{});lastCmd={c:'test from the controller',at:Date.now()};gotCmd=true;paintStat();flash('Test from the controller received');return}
   // remote commands show nothing on the player (no controls, seek bar or message), so nothing covers text in the video
   const wasPlaying=!v.paused;
-  if(upNx>=0&&(c==='toggle'||c==='playpause'||c==='play'))goNext({resume:true,quiet:true}); // as the card's question would be answered: Resume
+  if(upIt&&(c==='toggle'||c==='playpause'||c==='play'))goNext({resume:true,quiet:true}); // as the card's question would be answered: Resume
   else if(asking&&(c==='toggle'||c==='playpause'||c==='play')){answered();if(v.src)v.play().catch(()=>{})} // an MKV still being prepared plays once ready
-  else if(upNx>=0&&c==='pause')hideNext();
+  else if(upIt&&c==='pause')hideNext();
   else if(c==='toggle'||c==='playpause')toggle();
   else if(c==='play')play();
   else if(c==='pause')v.pause();
