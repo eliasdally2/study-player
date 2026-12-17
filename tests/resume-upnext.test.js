@@ -1,0 +1,167 @@
+// Picking up where you stopped, seeing what is opening, and moving on to the next video.
+// A video stopped partway asks Resume or Start over (or resumes, or starts over, as Settings say). Resuming goes back
+// 3 s; a stop in the first 10 s starts over; a stop in the last 10 s counts as watched. The remote answers the
+// question without showing anything.
+// Run from the repository folder: node --test   (needs Node 22 and Playwright with Chromium)
+const { test } = require('node:test');
+const assert = require('node:assert');
+const path = require('path');
+const { openPage, PAIRING } = require('./harness');
+
+const CLIP = path.join(__dirname, 'clip.webm'); // 30 s
+const MKV = path.join(__dirname, 'Some.Show.S01E02.1080p.WEB-DL.x264.mkv');
+const until = (t, fn, arg) => t.page.waitForFunction(fn, arg, { timeout: 15000 });
+const video = t => t.page.evaluate(() => { const v = document.getElementById('v'); return { paused: v.paused, time: v.currentTime } });
+const asked = t => t.page.evaluate(() => !document.getElementById('resume').hidden);
+const saved = (t, k) => t.page.evaluate(k => localStorage.getItem('pos:' + k), k);
+
+async function stoppedAt(t, k, p, { d = '30.008', daysAgo = 2 } = {}) { // a video watched before, up to p seconds
+  await t.page.evaluate(([k, p, d, ago]) => {
+    localStorage.setItem('pos:' + k, String(p));
+    if (d) localStorage.setItem('dur:' + k, d); else localStorage.removeItem('dur:' + k);
+    localStorage.setItem('seen:' + k, String(Date.now() - ago * 86400e3));
+  }, [k, p, d, daysAgo]);
+}
+const setting = (t, id, value) => t.page.evaluate(([id, value]) => { const el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event('change')) }, [id, value]);
+async function open(t, file = CLIP) {
+  await t.page.setInputFiles('#file', file);
+  await until(t, () => document.getElementById('v').readyState >= 1);
+}
+
+test('a video stopped partway asks, and Resume plays from 3 seconds before the spot', async () => {
+  const t = await openPage();
+  try {
+    await stoppedAt(t, 'clip.webm', 20);
+    await open(t);
+    await until(t, () => !document.getElementById('resume').hidden);
+    assert.strictEqual(await t.page.textContent('#rsTxt'), 'You stopped at 0:20 of 0:30 · 2 days ago');
+    assert.strictEqual(await t.page.textContent('#rsGo'), 'Resume');
+    assert.strictEqual(await t.page.textContent('#rsOver'), 'Start over');
+    await until(t, () => Math.abs(document.getElementById('v').currentTime - 17) < 0.3);
+    assert.strictEqual((await video(t)).paused, true, 'it played before an answer');
+    await t.page.click('#rsGo');
+    await until(t, () => { const v = document.getElementById('v'); return !v.paused && v.currentTime > 17.2 });
+    assert.strictEqual(await asked(t), false);
+    assert.ok((await video(t)).time < 19.5);
+  } finally { await t.close() }
+});
+
+test('Start over plays from the beginning', async () => {
+  const t = await openPage();
+  try {
+    await stoppedAt(t, 'clip.webm', 20);
+    await open(t);
+    await until(t, () => !document.getElementById('resume').hidden);
+    await t.page.click('#rsOver');
+    await until(t, () => { const v = document.getElementById('v'); return !v.paused && v.currentTime > 0.2 });
+    assert.ok((await video(t)).time < 3);
+    assert.strictEqual(await asked(t), false);
+  } finally { await t.close() }
+});
+
+test('leaving a video while it asks keeps its saved spot, even with an unknown length', async () => {
+  const t = await openPage();
+  try {
+    await stoppedAt(t, 'clip.webm', 20, { d: '' });
+    await open(t);
+    await until(t, () => !document.getElementById('resume').hidden);
+    await until(t, () => Math.abs(document.getElementById('v').currentTime - 17) < 0.3);
+    assert.strictEqual(await t.page.textContent('#rsTxt'), 'You stopped at 0:20 of 0:30 · 2 days ago', 'the length was not filled in');
+    await t.page.waitForTimeout(800);
+    assert.strictEqual(await saved(t, 'clip.webm'), '20');
+    await open(t, MKV);
+    await t.page.waitForTimeout(800);
+    assert.strictEqual(await saved(t, 'clip.webm'), '20');
+    await open(t);
+    await until(t, () => !document.getElementById('resume').hidden);
+    assert.match(await t.page.textContent('#rsTxt'), /^You stopped at 0:20 /);
+  } finally { await t.close() }
+});
+
+test('with "Resume automatically" it resumes 3 seconds before the spot without asking', async () => {
+  const t = await openPage();
+  try {
+    await setting(t, 's_resumeMode', 'auto');
+    await stoppedAt(t, 'clip.webm', 20);
+    await open(t);
+    await until(t, () => { const v = document.getElementById('v'); return !v.paused && v.currentTime > 17.1 });
+    assert.ok((await video(t)).time < 19.5);
+    assert.strictEqual(await asked(t), false);
+    assert.strictEqual(await t.page.textContent('#flash'), 'Resumed at 0:20');
+  } finally { await t.close() }
+});
+
+test('with "Start from the beginning" it plays from 0', async () => {
+  const t = await openPage();
+  try {
+    await setting(t, 's_resumeMode', 'start');
+    await stoppedAt(t, 'clip.webm', 20);
+    await open(t);
+    await until(t, () => { const v = document.getElementById('v'); return !v.paused && v.currentTime > 0.2 });
+    assert.ok((await video(t)).time < 3);
+    assert.strictEqual(await asked(t), false);
+  } finally { await t.close() }
+});
+
+test('the old "Resume each video where I stopped" turned off becomes "Start from the beginning"', async () => {
+  const old = Buffer.from(JSON.stringify({ resume: false })).toString('base64url');
+  const t = await openPage({ code: PAIRING + '~' + old });
+  try {
+    assert.strictEqual(await t.page.inputValue('#s_resumeMode'), 'start');
+    assert.deepStrictEqual(await t.page.$$eval('#s_resumeMode option', os => os.map(o => o.textContent)), ['Ask me', 'Resume automatically', 'Start from the beginning']);
+    assert.strictEqual(await t.page.$('#s_resume'), null, 'the old switch is still there');
+  } finally { await t.close() }
+});
+
+test('a stop in the first or last 10 seconds starts from the beginning without asking', async () => {
+  const t = await openPage();
+  try {
+    for (const p of [8, 25]) {
+      await stoppedAt(t, 'clip.webm', p);
+      await open(t);
+      await until(t, () => { const v = document.getElementById('v'); return !v.paused && v.currentTime > 0.2 });
+      assert.ok((await video(t)).time < 3, 'stopped at ' + p);
+      assert.strictEqual(await asked(t), false, 'asked for a stop at ' + p);
+    }
+  } finally { await t.close() }
+});
+
+test('playing into the last 10 seconds counts as watched', async () => {
+  const t = await openPage();
+  try {
+    await open(t);
+    await until(t, () => !document.getElementById('v').paused);
+    await t.page.evaluate(() => { document.getElementById('v').currentTime = 21 });
+    await until(t, () => document.getElementById('v').currentTime > 21.3);
+    await t.page.evaluate(() => document.getElementById('v').pause());
+    await until(t, () => localStorage.getItem('pos:clip.webm') === '-1');
+  } finally { await t.close() }
+});
+
+test('"Continue where you left off" resumes without asking', async () => {
+  const t = await openPage();
+  try {
+    await stoppedAt(t, 'clip.webm', 20);
+    await t.page.evaluate(() => localStorage.setItem('last', 'clip.webm'));
+    await t.page.reload();
+    const [chooser] = await Promise.all([t.page.waitForEvent('filechooser'), t.page.click('#cont')]);
+    await chooser.setFiles(CLIP);
+    await until(t, () => { const v = document.getElementById('v'); return !v.paused && v.currentTime > 17.1 });
+    assert.strictEqual(await asked(t), false);
+  } finally { await t.close() }
+});
+
+test('the remote’s play answers with Resume and shows nothing', async () => {
+  const t = await openPage();
+  try {
+    await stoppedAt(t, 'clip.webm', 20);
+    await open(t);
+    await until(t, () => !document.getElementById('resume').hidden);
+    await t.advance(5000);
+    assert.strictEqual(await t.page.evaluate(() => document.getElementById('app').classList.contains('off')), true, 'the controls did not hide while asking');
+    await t.fb.shortcut('play');
+    await t.advance(1000);
+    const st = await t.page.evaluate(() => ({ asked: !document.getElementById('resume').hidden, off: document.getElementById('app').classList.contains('off'), flash: document.getElementById('flash').classList.contains('on'), paused: document.getElementById('v').paused, time: document.getElementById('v').currentTime }));
+    assert.deepStrictEqual({ ...st, time: st.time > 16.9 && st.time < 19.5 }, { asked: false, off: true, flash: false, paused: false, time: true });
+  } finally { await t.close() }
+});

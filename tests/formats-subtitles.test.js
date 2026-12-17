@@ -65,10 +65,14 @@ test('an MKV video plays, repackaged on the device, with a sound track the devic
 test('an MKV video resumes where it was stopped', async () => {
   const t = await openPage();
   try {
-    await t.page.evaluate(n => localStorage.setItem('pos:' + n, '12'), MKV_NAME);
-    await openVideo(t, MKV);
-    await until(t, () => document.getElementById('v').currentTime >= 12);
-    assert.strictEqual(await $text(t, 'flash'), 'Resumed at 0:12');
+    await t.page.evaluate(n => localStorage.setItem('pos:' + n, '10'), MKV_NAME);
+    await likeSafari(t);
+    await t.page.setInputFiles('#file', MKV);
+    await until(t, () => !document.getElementById('resume').hidden && document.getElementById('v').readyState >= 1);
+    assert.match(await $text(t, 'rsTxt'), /^You stopped at 0:10 of 0:20/);
+    await until(t, () => Math.abs(document.getElementById('v').currentTime - 7) < 0.3);
+    await t.page.click('#rsGo');
+    await until(t, () => { const v = document.getElementById('v'); return !v.paused && v.currentTime > 7.2 });
   } finally { await t.close() }
 });
 
@@ -226,9 +230,11 @@ test('switching videos: a slow MKV start never takes over the next video, and ea
       const choose = f => { const d = new DataTransfer(); d.items.add(f); input.files = d.files; input.dispatchEvent(new Event('change')) };
       choose(mk); await new Promise(r => setTimeout(r, 0)); choose(cl);
     }, [MKV_NAME, ver]);
-    await until(t, () => document.getElementById('v').currentTime >= 10);
+    await until(t, () => !document.getElementById('resume').hidden && document.getElementById('v').readyState >= 1);
+    await t.page.click('#rsGo');
+    await until(t, () => !document.getElementById('v').paused && document.getElementById('v').currentTime >= 7);
     await t.page.waitForTimeout(1500);
-    const st = await t.page.evaluate(() => { const v = document.getElementById('v'); return { dur: Math.round(v.duration), playing: !v.paused && v.currentTime >= 10, err: document.getElementById('err').hidden, title: document.getElementById('title').textContent } });
+    const st = await t.page.evaluate(() => { const v = document.getElementById('v'); return { dur: Math.round(v.duration), playing: !v.paused && v.currentTime >= 7, err: document.getElementById('err').hidden, title: document.getElementById('title').textContent } });
     assert.deepStrictEqual(st, { dur: 30, playing: true, err: true, title: 'clip' });
     // from a paused MKV to another video: the playhead going back to 0 must not be saved as the new video's position
     await openVideo(t, MKV);
@@ -236,8 +242,8 @@ test('switching videos: a slow MKV start never takes over the next video, and ea
     await t.page.clock.fastForward(3500);
     await t.page.evaluate(() => localStorage.setItem('pos:clip.webm', '10'));
     await t.page.setInputFiles('#file', path.join(__dirname, 'clip.webm'));
-    await until(t, () => document.getElementById('v').currentTime >= 10);
-    assert.strictEqual(await $text(t, 'flash'), 'Resumed at 0:10');
+    await until(t, () => !document.getElementById('resume').hidden);
+    assert.match(await $text(t, 'rsTxt'), /^You stopped at 0:10 of 0:30/);
   } finally { await t.close() }
 });
 
