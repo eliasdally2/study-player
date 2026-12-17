@@ -180,6 +180,54 @@ test('every theme, light and dark, keeps text at a contrast of at least 4.5:1', 
   } finally { await t.close(); done() }
 });
 
+test('hints in empty fields keep 4.5:1, and the watched circles keep 3:1, in every theme light and dark', async () => {
+  const t = await openPage({ role: 'player' });
+  const done = await courseOpen(t);
+  try {
+    await t.page.click('#setBtn');
+    const found = [];
+    for (const scheme of ['light', 'dark']) {
+      await t.page.emulateMedia({ colorScheme: scheme });
+      for (const th of THEMES) {
+        await t.page.evaluate(th => document.querySelector(`#themeOpts [data-theme="${th}"]`).click(), th);
+        found.push(...(await t.page.evaluate(label => {
+          const parse = s => { const p = (s.match(/[\d.]+/g) || []).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1] };
+          const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+          const L = c => { const [r, g, b] = c.slice(0, 3).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b };
+          const bgUnder = el => { let bg = [0, 0, 0, 1]; const layers = []; for (let e = el; e; e = e.parentElement) { const c = parse(getComputedStyle(e).backgroundColor); if (c[3] > 0) { layers.push(c); if (c[3] >= 1) break } } for (let i = layers.length - 1; i >= 0; i--) bg = over(layers[i], bg); return bg };
+          const ratio = (fg, bg) => { const a = L(over(fg, bg)), b = L(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+          const out = [];
+          for (const id of ['osKey', 'fbUrl']) {
+            const el = document.getElementById(id), r = ratio(parse(getComputedStyle(el, '::placeholder').color), bgUnder(el));
+            if (r < 4.5) out.push(`${label}: the hint in #${id} is ${r.toFixed(2)}:1`);
+          }
+          for (const sel of ['#vlist .it.vid:not(.done) .mk1 span']) {
+            const el = document.querySelector(sel), r = ratio(parse(getComputedStyle(el).borderTopColor), bgUnder(el));
+            if (r < 3) out.push(`${label}: the watched circle in the video list is ${r.toFixed(2)}:1`);
+          }
+          return out;
+        }, scheme + ' ' + th)));
+      }
+    }
+    assert.deepStrictEqual(found, []);
+  } finally { await t.close(); done() }
+});
+
+test('on a first visit the page has its colours before the script runs, the same ones the script then sets', async () => {
+  const t = await openPage();
+  try {
+    const names = await t.page.evaluate(() => [...new Set(document.getElementById('tokens').textContent.match(/--[a-zA-Z0-9]+(?=:)/g))]);
+    const read = names => [document.documentElement, document.getElementById('resume')].map(el => names.map(n => n + ':' + getComputedStyle(el).getPropertyValue(n).trim()));
+    const set = {};
+    for (const s of ['light', 'dark']) { await t.page.emulateMedia({ colorScheme: s }); set[s] = await t.page.evaluate(read, names) }
+    await t.page.setContent(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').replace(/<script\b[\s\S]*?<\/script>/g, ''));
+    for (const s of ['light', 'dark']) {
+      await t.page.emulateMedia({ colorScheme: s });
+      assert.deepStrictEqual(await t.page.evaluate(read, names), set[s], `the ${s} colours before the script runs`);
+    }
+  } finally { await t.close() }
+});
+
 test('over a light page the status bar keeps a dark band behind it, and cards stay clear of it', async () => {
   const t = await openPage({ context: { colorScheme: 'light', viewport: { width: 1180, height: 820 } } });
   try {
@@ -260,6 +308,38 @@ test('focus moves into the resume and Up next cards, and the keyboard answers th
     await until(t, () => { const v = document.getElementById('v'); return !v.paused && v.currentTime > 17 });
     assert.strictEqual(await t.page.evaluate(() => document.getElementById('resume').hidden), true);
   } finally { await t.close(); done() }
+});
+
+test('a card that comes up while the person types in a sheet leaves the focus, and the typing, where they are', async () => {
+  const t = await openPage();
+  const done = await courseOpen(t);
+  try {
+    await t.page.click('#vlist .it.vid'); // a
+    await until(t, () => !document.getElementById('v').paused && isFinite(document.getElementById('v').duration));
+    await t.page.evaluate(() => document.getElementById('subBtn').click()); // the Subtitles sheet, the video playing on behind it
+    await until(t, () => document.getElementById('subsheet').classList.contains('on'));
+    await t.page.focus('#osKey');
+    await t.page.keyboard.type('ab');
+    await t.page.evaluate(() => { const v = document.getElementById('v'); v.currentTime = v.duration - 0.6 });
+    await until(t, () => !document.getElementById('upnext').hidden);
+    assert.strictEqual(await t.page.evaluate(() => document.activeElement.id), 'osKey', 'the Up next card took the focus from the field');
+    await t.page.keyboard.type(' c');
+    assert.strictEqual(await t.page.inputValue('#osKey'), 'ab c');
+    assert.strictEqual(await t.page.textContent('#title'), 'a', 'the typing pressed Play next');
+  } finally { await t.close(); done() }
+});
+
+test('the space bar presses a focused button in the Remote sheet, as in the other sheets, and leaves the video alone', async () => {
+  const t = await openPage({ role: 'player' });
+  try {
+    await t.page.setInputFiles('#file', CLIP);
+    await until(t, () => !document.getElementById('v').paused);
+    await t.page.evaluate(() => document.getElementById('sheet').classList.add('on'));
+    await t.page.focus('#close');
+    await t.page.keyboard.press('Space');
+    assert.strictEqual(await t.page.evaluate(() => document.getElementById('sheet').classList.contains('on')), false, 'Space did not press Done');
+    assert.strictEqual(await t.page.evaluate(() => document.getElementById('v').paused), false, 'Space paused the video behind the sheet');
+  } finally { await t.close() }
 });
 
 test('Settings reopen where they were left, Advanced included', async () => {
