@@ -12,6 +12,14 @@ MP4, MOV, M4V and WebM play directly. MKV and MPEG-TS (.ts, .m2ts, .mts) files, 
 
 The repackaging uses [Mediabunny](https://github.com/Vanilagy/mediabunny) (MPL-2.0). `remux.js` is built from `tools/remux.src.mjs` with `tools/build-remux.sh`, and is only loaded when such a file is opened.
 
+## Picking up and moving on
+
+Open a video you stopped partway and the player asks: **Resume** (3 seconds before where you stopped, so you catch the sentence) or **Start over**, with when you last watched it. A stop in the first 10 seconds starts from the beginning; a stop in the last 10 seconds counts as watched. Settings → **Watching** → *When I open a video I stopped partway* can instead resume or start over without asking. The remote's play answers the question without showing anything on the screen.
+
+When a video in a folder ends, the next one in the same folder is offered (**Play next** or **Close**); the remote's play opens it. *When a video ends* in the same place can stop instead, or play the next video by itself after 5 seconds.
+
+While a video opens, its name shows where the picture will be; when playback waits for the file, a spinner appears after a moment.
+
 ## Subtitles
 
 Tap **Subtitles** while a video plays to:
@@ -34,3 +42,5 @@ Included third-party code keeps its own licence:
 - `qrcode.min.js` is [QR Code Generator](https://github.com/kazuhikoarase/qrcode-generator), © 2009 Kazuhiko Arase, under the MIT licence (notice at the top of the file). "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
 
 Tests: `node --test` (Node 22 and Playwright with Chromium; Firebase and OpenSubtitles are faked locally).
+
+Device simulations, on demand: `tests/devices.sim.js` runs the main flows (first setup, the QR code read from a screenshot and opened on a phone, the phone's test, a folder, the remote, Up next, the resume card, Settings, an MKV opening) at iPad, iPhone and Mac sizes in Chromium, saves screenshots, and fails on controls that are cut off, covered, overlapping or under 44 px, or text under 11 px. It needs `npm i jsqr pngjs` (see the top of the file). It emulates screen size, touch and pixel density, not Safari itself.

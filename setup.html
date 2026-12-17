@@ -76,6 +76,8 @@ else{
   $('url').value='https://'+fb+'/'+topic+'.json';$('code').value=code;$('val').value='toggle.'+key;
   try{localStorage.setItem('role','controller');localStorage.setItem('topic',topic);localStorage.setItem('key',key);localStorage.setItem('fb',fb)}catch(e){}
   $('open').href='./?as=controller#'+code;
+  const fit=()=>document.querySelectorAll('textarea').forEach(el=>{el.style.height='auto';el.style.height=el.scrollHeight+2+'px'}); // show all of each
+  fit();addEventListener('resize',fit);
   const say=(t,c)=>{$('msg').textContent=t;$('msg').className='note '+(c||'')};
   async function copy(t,el){try{await navigator.clipboard.writeText(t);say('Copied.','ok')}catch(e){el.focus();el.select();say('Select the text and copy it by hand.')}}
   $('copy').onclick=()=>copy($('url').value,$('url'));

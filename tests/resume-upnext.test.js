@@ -332,3 +332,42 @@ test('the remote’s play while Up next shows opens the next video and shows not
   const st = await t.page.evaluate(() => ({ up: !document.getElementById('upnext').hidden, off: document.getElementById('app').classList.contains('off'), flash: document.getElementById('flash').classList.contains('on') }));
   assert.deepStrictEqual(st, { up: false, off: true, flash: false });
 }));
+
+test('Settings show the resume and Up next choices without opening Advanced', async () => {
+  const t = await openPage();
+  try {
+    await t.page.evaluate(() => document.getElementById('setBtn').click());
+    await until(t, () => document.getElementById('setsheet').classList.contains('on'));
+    const st = await t.page.evaluate(() => ({ advancedOpen: document.getElementById('adv').open,
+      shown: ['s_resumeMode', 's_atEnd'].filter(id => document.getElementById(id).checkVisibility({ visibilityProperty: true })),
+      group: document.getElementById('s_atEnd').closest('.sg').querySelector('h3') && document.getElementById('s_atEnd').closest('.sg').querySelector('h3').textContent }));
+    assert.deepStrictEqual(st, { advancedOpen: false, shown: ['s_resumeMode', 's_atEnd'], group: 'Watching' });
+  } finally { await t.close() }
+});
+
+test('Play next is the one filled button on the Up next card, like Resume on the resume card', async () => {
+  const t = await openPage();
+  try {
+    const bg = await t.page.evaluate(() => Object.fromEntries(['unGo', 'unStay', 'rsGo', 'rsOver'].map(id => [id, getComputedStyle(document.getElementById(id)).backgroundColor])));
+    assert.strictEqual(bg.unGo, bg.rsGo, 'Play next is not filled like Resume');
+    assert.strictEqual(bg.unStay, bg.rsOver, 'Close does not look like Start over');
+    assert.notStrictEqual(bg.unGo, bg.unStay);
+  } finally { await t.close() }
+});
+
+test('while a video opens, the centre buttons stay out of the way of its name, and come back once it shows', async () => {
+  const t = await openPage();
+  try {
+    await t.page.evaluate(() => document.getElementById('file').addEventListener('change', () => {
+      window.__mid = getComputedStyle(document.getElementById('mid')).visibility }));
+    await t.page.evaluate(() => new MutationObserver(() => { // while the frame fades out
+      if (document.getElementById('opening').classList.contains('gone')) window.__midFade = getComputedStyle(document.getElementById('mid')).visibility
+    }).observe(document.getElementById('opening'), { attributes: true, attributeFilter: ['class'] }));
+    await t.page.setInputFiles('#file', MKV);
+    assert.strictEqual(await t.page.evaluate(() => window.__mid), 'hidden');
+    await until(t, () => window.__midFade);
+    assert.strictEqual(await t.page.evaluate(() => window.__midFade), 'hidden', 'the buttons came back while the name was still fading');
+    await until(t, () => document.getElementById('opening').hidden && document.getElementById('v').classList.contains('ready'));
+    assert.strictEqual(await t.page.evaluate(() => getComputedStyle(document.getElementById('mid')).visibility), 'visible');
+  } finally { await t.close() }
+});
