@@ -22,7 +22,23 @@
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #app{position:fixed;inset:0;background:#000;overflow:hidden}
 #stage{position:absolute;inset:0;overflow:hidden;background:#000}
-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;transition:transform .2s}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:0;transition:transform .2s,opacity .25s ease-out}
+video.ready{opacity:1}
+/* a video opening: its name in a frame where the picture will be, which fades as the picture appears */
+#opening{position:absolute;inset:0;display:grid;place-items:center;padding:34px;z-index:1;pointer-events:none;transition:opacity .2s ease-out}
+#opening[hidden]{display:none}
+#opening.gone{opacity:0}
+#opening .frame{width:min(100%,calc((100dvh - 68px)*16/9));aspect-ratio:16/9;display:grid;place-items:center;padding:21px;border-radius:13px;background:var(--bar);border:1px solid var(--line);text-align:center}
+#opTxt{max-width:36em;font-size:19px;font-weight:600;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
+/* waiting for data: a spinner, as in Apple's own player; with Reduce Motion a still label instead */
+#buffer{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;display:grid;place-items:center}
+#buffer[hidden]{display:none}
+#buffer .spin{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#fff;animation:spin .9s linear infinite}
+#buffer .lbl{display:none;padding:8px 13px;border-radius:8px;background:rgba(6,18,34,.9);color:var(--ink);font-size:15px;font-weight:600}
+#app.buffering:not(.off) #buffer .spin{visibility:hidden}
+#app.buffering:not(.off) #fPlay svg{visibility:hidden}
+#app.buffering:not(.off) #fPlay::after{content:'';position:absolute;inset:26%;border-radius:50%;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;animation:spin .9s linear infinite}
+@media (prefers-reduced-motion:reduce){#opening{transition:none}#buffer .spin{animation:none;display:none}#buffer .lbl{display:block}#app:not(.off) #buffer{top:calc(50% + 76px)}#app.buffering:not(.off) #fPlay svg{visibility:visible}#app.buffering:not(.off) #fPlay::after{display:none}}
 #app[data-fit=fill] video{object-fit:cover}
 #app[data-fit=stretch] video{object-fit:fill}
 #app[data-fit=zoom] video{object-fit:cover;transform:scale(1.25)}
@@ -301,6 +317,8 @@ details.adv .sg{border-top:0;margin-top:0}
 <div id="app" data-fit="fit">
   <div id="stage">
     <video id="v" playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
+    <div id="opening" hidden><div class="frame"><b id="opTxt"></b></div></div>
+    <div id="buffer" role="status" aria-label="Reading the video" hidden><span class="spin" aria-hidden="true"></span><span class="lbl">Reading the video</span></div>
     <div id="touch"></div>
     <div id="subs"></div>
     <div id="resume" role="dialog" aria-labelledby="rsTxt" hidden><p id="rsTxt"></p><span class="pbar"><u id="rsBar"></u></span><div class="rsb"><button class="pick" id="rsGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Resume</button><button class="pick pick2" id="rsOver">Start over</button></div></div>
@@ -528,7 +546,7 @@ $('dir').onchange=()=>{
   if(resumeWanted){resumeWanted=false;const it=findLast();if(it){selFolder=it.top;load(it.f,it.key,{resume:true});return}flash('Last video not found in that folder')}
   openLib();
 };
-function load(f,key,opt){const n=++loadN;hideAsk();posReady=false;stopRx();$('err').hidden=true;if(v.getAttribute('src')){v.removeAttribute('src');try{v.load()}catch(e){}}if(url){URL.revokeObjectURL(url);url=null}
+function load(f,key,opt){const n=++loadN;hideAsk();bufOff();posReady=false;stopRx();$('err').hidden=true;if(v.getAttribute('src')){v.removeAttribute('src');try{v.load()}catch(e){}}if(url){URL.revokeObjectURL(url);url=null}
   curFile=f;triedRx=false;curKey=key;$('empty').style.display='none';app.classList.add('has');$('title').textContent=dname(f.name);store.set('last',key);
   const sp=resumeSpot(key),mode=opt&&opt.resume?'auto':S.resumeMode;
   spotP=sp&&mode!=='start'?sp.p:0;spotSeen=sp?sp.at:0;startAt=spotP?Math.max(0,spotP-RW):0;flashResume=!!spotP&&mode==='auto';
@@ -536,14 +554,27 @@ function load(f,key,opt){const n=++loadN;hideAsk();posReady=false;stopRx();$('er
   // play() now, while this still counts as your tap, so the video (and later the remote) may start it with sound;
   // when the player asks first, it pauses again straight away
   const ask=()=>{if(spotP&&mode==='ask'){v.pause();showAsk()}};
-  if(REMUX.test(f.name)&&!v.canPlayType(/\.(ts|m2ts|mts)$/i.test(f.name)?'video/mp2t':'video/x-matroska')){v.play().catch(()=>{});ask();viaRemux(f,n)}
+  const rem=REMUX.test(f.name)&&!v.canPlayType(/\.(ts|m2ts|mts)$/i.test(f.name)?'video/mp2t':'video/x-matroska');
+  v.classList.remove('ready');showOpening(f,rem);
+  if(rem){v.play().catch(()=>{});ask();viaRemux(f,n)}
   else{url=URL.createObjectURL(f);v.src=url;v.playbackRate=rate;v.play().catch(()=>{});ask()}
   renderLib();showUI()}
 // ---------- formats Safari can't open (MKV, MPEG-TS): repackaged on the device, picture and sound copied as they are ----------
 let rx=null,remuxMod=null,loadN=0,curFile=null,triedRx=false;
 const remuxLib=()=>remuxMod||(remuxMod=import('./remux.js?v='+encodeURIComponent(VERSION)).catch(e=>{remuxMod=null;throw e}));
 function stopRx(){if(rx){rx.destroy();rx=null}}
-function showErr(t){$('errTxt').textContent=t;$('err').hidden=false;icon();wake(false);showUI()}
+function showErr(t){hideOpening(true);bufOff();$('errTxt').textContent=t;$('err').hidden=false;icon();wake(false);showUI()}
+// ---------- opening: the video's name where its picture will be, until the first picture ----------
+let opT=0;
+function showOpening(f,rem){clearTimeout(opT);const o=$('opening');o.classList.remove('gone');$('opTxt').textContent=(rem?'Preparing ':'Opening ')+dname(f.name);o.hidden=false}
+function hideOpening(now){const o=$('opening');clearTimeout(opT);if(o.hidden)return;if(now){o.hidden=true;return}o.classList.add('gone');opT=setTimeout(()=>{o.hidden=true;o.classList.remove('gone')},200)}
+function pictureIn(){if(v.readyState>=2&&!v.classList.contains('ready')){v.classList.add('ready');hideOpening()}}
+['loadeddata','canplay','playing','seeked','timeupdate'].forEach(n=>v.addEventListener(n,pictureIn));
+// ---------- waiting for data mid-video: a spinner only after 0.6 s, so quick jumps and remote skips show nothing ----------
+let bufT=0;
+function bufOff(){clearTimeout(bufT);bufT=0;$('buffer').hidden=true;app.classList.remove('buffering')}
+v.addEventListener('waiting',()=>{clearTimeout(bufT);bufT=setTimeout(()=>{if(!$('opening').hidden)return;$('buffer').hidden=false;app.classList.add('buffering')},600)});
+['playing','pause','ended','emptied','error'].forEach(n=>v.addEventListener(n,bufOff));
 async function viaRemux(f,n){triedRx=true;stopRx();
   try{const m=await remuxLib();if(n!==loadN)return;
     const h=await m.play(f,v,{start:startAt,isCurrent:()=>n===loadN,onError:e=>{if(n===loadN)showErr(e&&e.kind?e.message:'Playback stopped: this video can’t be read to the end.')}});

@@ -165,3 +165,69 @@ test('the remote’s play answers with Resume and shows nothing', async () => {
     assert.deepStrictEqual({ ...st, time: st.time > 16.9 && st.time < 19.5 }, { asked: false, off: true, flash: false, paused: false, time: true });
   } finally { await t.close() }
 });
+
+// ---------- what shows while a video opens or waits for data ----------
+const LIKE_SAFARI = () => { const c = HTMLMediaElement.prototype.canPlayType; HTMLMediaElement.prototype.canPlayType = function (x) { return /matroska|mp2t/.test(x) ? '' : c.call(this, x) } };
+// what the screen shows at the moment the file is chosen, before anything has loaded
+async function openingState(t, file) {
+  await t.page.evaluate(() => document.getElementById('file').addEventListener('change', () => {
+    const o = document.getElementById('opening'); window.__op = { shown: !!o && !o.hidden, text: o ? document.getElementById('opTxt').textContent : '', ready: document.getElementById('v').classList.contains('ready') };
+  }));
+  await t.page.setInputFiles('#file', file);
+  return t.page.evaluate(() => window.__op);
+}
+const openingNow = t => t.page.evaluate(() => ({ shown: !document.getElementById('opening').hidden, ready: document.getElementById('v').classList.contains('ready') }));
+
+test('while a video opens its name shows in its place, and the picture appears out of it', async () => {
+  const t = await openPage();
+  try {
+    assert.deepStrictEqual(await openingState(t, CLIP), { shown: true, text: 'Opening clip', ready: false });
+    await until(t, () => document.getElementById('v').readyState >= 2);
+    await until(t, () => document.getElementById('opening').hidden);
+    assert.deepStrictEqual(await openingNow(t), { shown: false, ready: true });
+  } finally { await t.close() }
+});
+
+test('an MKV says it is being prepared, and a video that can’t play takes the placeholder away', async () => {
+  const t = await openPage();
+  try {
+    await t.page.evaluate(LIKE_SAFARI);
+    assert.deepStrictEqual(await openingState(t, MKV), { shown: true, text: 'Preparing Some.Show.S01E02.1080p.WEB-DL.x264', ready: false });
+    await until(t, () => document.getElementById('v').readyState >= 2 && document.getElementById('opening').hidden);
+    await t.page.setInputFiles('#file', path.join(__dirname, 'lecture.avi'));
+    await until(t, () => !document.getElementById('err').hidden);
+    assert.strictEqual((await openingNow(t)).shown, false);
+  } finally { await t.close() }
+});
+
+test('waiting for data shows a spinner only after 0.6 s', async () => {
+  const t = await openPage();
+  try {
+    await open(t);
+    await until(t, () => !document.getElementById('v').paused && document.getElementById('v').readyState >= 3);
+    const buf = () => t.page.evaluate(() => !document.getElementById('buffer').hidden);
+    const fire = n => t.page.evaluate(n => document.getElementById('v').dispatchEvent(new Event(n)), n);
+    const run = ms => t.page.clock.runFor(ms);
+    await fire('waiting'); await run(300); await fire('playing'); await run(1000);
+    assert.strictEqual(await buf(), false, 'a short wait showed the spinner');
+    await fire('waiting'); await run(450);
+    assert.strictEqual(await buf(), false, 'the spinner came before 0.6 s');
+    await run(300);
+    assert.strictEqual(await buf(), true, 'no spinner after 0.8 s of waiting');
+    await fire('playing');
+    assert.strictEqual(await buf(), false);
+  } finally { await t.close() }
+});
+
+test('with Reduce Motion the wait is a still label that says what is being read', async () => {
+  const t = await openPage();
+  try {
+    await t.page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(t);
+    await until(t, () => document.getElementById('opening').hidden);
+    await t.page.evaluate(() => document.getElementById('v').dispatchEvent(new Event('waiting')));
+    await t.page.clock.runFor(800);
+    const st = await t.page.evaluate(() => { const b = document.getElementById('buffer'); return { shown: !b.hidden, label: getComputedStyle(b.querySelector('.lbl')).display !== 'none' && b.querySelector('.lbl').textContent, spin: getComputedStyle(b.querySelector('.spin')).animationName } });
+    assert.deepStrictEqual(st, { shown: true, label: 'Reading the video', spin: 'none' });
+  } finally { await t.close() }
+});
