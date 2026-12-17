@@ -22,4 +22,15 @@ Tap **Subtitles** while a video plays to:
 
 A subtitle file with the video's name next to it in the folder is used by itself. Downloaded or chosen subtitles are kept on the device for that video.
 
+## Licence
+
+Study Player is released under the [MIT licence](LICENSE): it is provided as is, without warranty, and its authors aren't liable for how it is used.
+
+It plays files that are already on your device; it doesn't host, share or download videos. You are responsible for the videos and subtitles you play, and for following OpenSubtitles' and Firebase's terms with your own key and database. Study Player isn't affiliated with or endorsed by OpenSubtitles, Firebase, Google or Apple.
+
+Included third-party code keeps its own licence:
+
+- `remux.js` includes [Mediabunny](https://github.com/Vanilagy/mediabunny), © Vanilagy and contributors, under the [Mozilla Public License 2.0](https://mozilla.org/MPL/2.0/). Its source is the npm package `mediabunny@1.66.8`.
+- `qrcode.min.js` is [QR Code Generator](https://github.com/kazuhikoarase/qrcode-generator), © 2009 Kazuhiko Arase, under the MIT licence (notice at the top of the file). "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
+
 Tests: `node --test` (Node 22 and Playwright with Chromium; Firebase and OpenSubtitles are faked locally).

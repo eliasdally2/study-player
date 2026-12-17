@@ -378,6 +378,7 @@ details.adv .sg{border-top:0;margin-top:0}
             <div class="wide"><button id="setReset">Restore default settings</button> <span class="note">Your pairing and watched marks stay.</span></div>
           </div>
         </details>
+        <p class="note" id="legal">Study Player is provided as is, without warranty, under the <a href="https://github.com/eliasdally2/study-player/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>. It isn’t affiliated with OpenSubtitles, Firebase, Google or Apple. You’re responsible for the videos and subtitles you play.</p>
         <div class="row" style="justify-content:flex-end"><button id="setDone" class="pri">Done</button></div>
       </div>
     </div>
@@ -1050,7 +1051,7 @@ if(role==='controller'&&/[?&]as=controller/.test(location.search))setTimeout(()=
 showUI();
 
 // ---------- auto-update: checks version.json; reloads by itself when no video is loaded ----------
-const VERSION='2026-12-16.1';let newVer='';
+const VERSION='2026-12-17.1';let newVer='';
 function doUpdate(){store.set('updated','1');location.replace(location.pathname+'?v='+encodeURIComponent(newVer)+location.hash)}
 const when=t=>{const d=new Date(+t),n=new Date(),hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'at '+hm:d.toLocaleDateString([],{day:'numeric',month:'short'})+', '+hm};
 let showVer=false,latest=false,updState='';
