@@ -312,7 +312,7 @@ details.adv .sg{border-top:0;margin-top:0}
 .pl .none{padding:20px 16px;color:var(--dim);font-size:17px}
 @media(max-width:760px){#lib .pane{width:min(430px,88vw)}#pv{position:absolute;left:0;top:0;bottom:0;width:100%}}
 @media(max-width:600px){#mid{gap:28px}.cb{width:60px;height:60px}.cb.big{width:80px;height:80px}#title{display:none}}
-@media(prefers-reduced-motion:reduce){#ui,#flash,#lib,#libScrim,video,.ripple,#hud,#vol{transition:none}}
+@media(prefers-reduced-motion:reduce){#ui,#flash,#lib,#lib.on,#libScrim,video,.ripple,#hud,#vol{transition:none}}
 </style>
 </head>
 <body>
@@ -553,7 +553,7 @@ $('dir').onchange=()=>{
 function load(f,key,opt){const n=++loadN;hideAsk();hideNext();bufOff();posReady=false;stopRx();$('err').hidden=true;if(v.getAttribute('src')){v.removeAttribute('src');try{v.load()}catch(e){}}if(url){URL.revokeObjectURL(url);url=null}
   curFile=f;triedRx=false;curKey=key;$('empty').style.display='none';app.classList.add('has');$('title').textContent=dname(f.name);store.set('last',key);
   const sp=resumeSpot(key),mode=opt&&opt.resume?'auto':S.resumeMode;
-  spotP=sp&&mode!=='start'?sp.p:0;spotSeen=sp?sp.at:0;startAt=spotP?Math.max(0,spotP-RW):0;flashResume=!!spotP&&mode==='auto';
+  spotP=sp&&mode!=='start'?sp.p:0;spotSeen=sp?sp.at:0;startAt=spotP?Math.max(0,spotP-RW):0;spotHold=startAt?spotP:0;flashResume=!!spotP&&mode==='auto'&&!(opt&&opt.quiet);
   subsFor(key);
   // play() now, while this still counts as your tap, so the video (and later the remote) may start it with sound;
   // when the player asks first, it pauses again straight away
@@ -561,13 +561,13 @@ function load(f,key,opt){const n=++loadN;hideAsk();hideNext();bufOff();posReady=
   const rem=REMUX.test(f.name)&&!v.canPlayType(/\.(ts|m2ts|mts)$/i.test(f.name)?'video/mp2t':'video/x-matroska');
   v.classList.remove('ready');showOpening(f,rem);
   if(rem){v.play().catch(()=>{});ask();viaRemux(f,n)}
-  else{url=URL.createObjectURL(f);v.src=url;v.playbackRate=rate;v.play().catch(()=>{});ask()}
-  renderLib();showUI()}
+  else{url=URL.createObjectURL(f);v.src=url;v.playbackRate=rate;v.play().catch(e=>{if(n===loadN&&e&&e.name!=='AbortError')app.classList.remove('opening')});ask()}
+  renderLib();if(opt&&opt.quiet){clearTimeout(uiT);app.classList.add('off')}else showUI()}
 // ---------- formats Safari can't open (MKV, MPEG-TS): repackaged on the device, picture and sound copied as they are ----------
 let rx=null,remuxMod=null,loadN=0,curFile=null,triedRx=false;
 const remuxLib=()=>remuxMod||(remuxMod=import('./remux.js?v='+encodeURIComponent(VERSION)).catch(e=>{remuxMod=null;throw e}));
 function stopRx(){if(rx){rx.destroy();rx=null}}
-function showErr(t){hideOpening(true);bufOff();$('errTxt').textContent=t;$('err').hidden=false;icon();wake(false);showUI()}
+function showErr(t){hideOpening(true);bufOff();hideAsk();hideNext();$('errTxt').textContent=t;$('err').hidden=false;icon();wake(false);showUI()}
 // ---------- opening: the video's name where its picture will be, until the first picture ----------
 let opT=0;
 function showOpening(f,rem){clearTimeout(opT);const o=$('opening');o.classList.remove('gone');$('opTxt').textContent=(rem?'Preparing ':'Opening ')+dname(f.name);o.hidden=false;app.classList.add('opening')}
@@ -582,8 +582,8 @@ v.addEventListener('waiting',()=>{clearTimeout(bufT);bufT=setTimeout(()=>{if(!$(
 async function viaRemux(f,n){triedRx=true;stopRx();
   try{const m=await remuxLib();if(n!==loadN)return;
     const h=await m.play(f,v,{start:startAt,isCurrent:()=>n===loadN,onError:e=>{if(n===loadN)showErr(e&&e.kind?e.message:'Playback stopped: this video can’t be read to the end.')}});
-    if(n!==loadN){h.destroy();return}rx=h;v.playbackRate=rate;
-    if(!asking)v.play().catch(e=>{if(n===loadN&&e&&e.name==='NotAllowedError'){icon();showUI();flash('Tap play to start')}});
+    if(n!==loadN){h.destroy();return}rx=h;v.playbackRate=rate;if(!startAt&&v.currentTime>0.5)v.currentTime=0;
+    if(!asking)v.play().catch(e=>{if(n===loadN&&e&&e.name==='NotAllowedError'){app.classList.remove('opening');icon();showUI();flash('Tap play to start')}});
     const i=h.info;if(i.noSound)flash('No sound: '+i.skippedAudio.join(', ')+' can’t play on this device',5000);
     else if(i.skippedAudio.length)flash('Sound: '+(i.audioLang||i.audio)+'. '+i.skippedAudio.join(', ')+' can’t play on this device',5000)}
   catch(e){if(n!==loadN||e&&e.kind==='stale')return;const ext=(/\.([^.]+)$/.exec(f.name)||[])[1]||'';
@@ -668,18 +668,19 @@ if(last){const parts=last.split('/'),name=dname(parts.pop()),p=posOf(last);
 // posReady: switching videos resets the playhead to 0 a moment later; that must not be saved as the new video's position
 let saveT=0,posReady=false;
 v.addEventListener('loadedmetadata',()=>{v.playbackRate=rate;const d=v.duration,ok=d&&isFinite(d);if(curKey&&ok)store.set('dur:'+curKey,d);
-  if(spotP&&ok&&spotP>d-10){spotP=startAt=0;flashResume=false;if(asking){hideAsk();v.play().catch(()=>{})}} // the spot turned out to be in the last 10 s
+  if(spotP&&ok&&spotP>d-10){spotP=startAt=spotHold=0;flashResume=false;if(v.currentTime>0.5)v.currentTime=0;if(asking){hideAsk();v.play().catch(()=>{})}} // the spot turned out to be in the last 10 s
   if(startAt>0&&(!ok||startAt<d)){v.currentTime=startAt;if(flashResume)flash('Resumed at '+fmt(spotP))}
   if(asking)paintAsk();posReady=!asking});
 // a stop in the last 10 s counts as watched; while the player asks, nothing is saved, so a visit never moves the spot
 function savePos(){if(!curKey||!posReady||asking)return;const t=v.currentTime,d=v.duration;if(!(t>0))return;
+  if(spotHold){if(t>=spotHold||t<startAt-0.5)spotHold=0;else return} // resumed 3 s early: the spot stays until playback passes it
   store.set('pos:'+curKey,d&&isFinite(d)&&t>d-10?-1:t);store.set('seen:'+curKey,Date.now())}
 v.addEventListener('timeupdate',()=>{if(Date.now()-saveT<3000)return;saveT=Date.now();savePos()});
 v.addEventListener('pause',savePos);
 v.addEventListener('ended',()=>{if(curKey){store.set('pos:'+curKey,-1);store.set('seen:'+curKey,Date.now());renderLib()}const nx=nextOf(curKey);if(nx>=0&&S.atEnd!=='stop')showNext(nx);showUI()});
 // ---------- where a video starts: ask, resume or start over ----------
 const RW=3; // resuming goes back this many seconds, to catch the sentence you were in
-let startAt=0,spotP=0,spotSeen=0,asking=false,flashResume=false,contWanted=false;
+let startAt=0,spotP=0,spotHold=0,spotSeen=0,asking=false,flashResume=false,contWanted=false;
 // the saved spot, unless it is in the first 10 s or (when the length is known) the last 10 s
 function resumeSpot(k){const p=posOf(k),d=durOf(k);if(!(p>=10)||(d&&p>d-10))return null;return{p,d,at:+store.get('seen:'+k)||0}}
 function ago(ms){if(!ms)return '';const s=(Date.now()-ms)/1000,m=s/60,h=m/60,dd=Math.floor(h/24);
@@ -691,7 +692,7 @@ function showAsk(){asking=true;app.classList.add('asking');paintAsk();$('resume'
 function hideAsk(){asking=false;app.classList.remove('asking');$('resume').hidden=true}
 function answered(){hideAsk();posReady=v.readyState>=1}
 $('rsGo').onclick=()=>{answered();v.play().catch(()=>{})};
-$('rsOver').onclick=()=>{startAt=spotP=0;answered();v.currentTime=0;v.play().catch(()=>{})};
+$('rsOver').onclick=()=>{startAt=spotP=spotHold=0;answered();v.currentTime=0;v.play().catch(()=>{})};
 // any start of playback answers the question: the remote's play, the space bar, the play button
 v.addEventListener('playing',()=>{if(asking)answered()});
 // ---------- Up next: when a video ends, the next one in the same folder ----------
@@ -699,10 +700,10 @@ let upNx=-1,upT=0,upN=0;
 function nextOf(k){const i=lib.findIndex(it=>it.key===k);return i>=0&&i+1<lib.length&&lib[i+1].top===lib[i].top?i+1:-1}
 function paintNext(){$('unTxt').textContent=upT?'Up next in '+upN+' s':'Up next'}
 function showNext(i){hideNext();upNx=i;$('unName').textContent=dname(lib[i].name);
-  if(S.atEnd==='auto'){upN=5;upT=setInterval(()=>{if(--upN<=0)goNext();else paintNext()},1000)}
+  if(S.atEnd==='auto'){upN=5;upT=setInterval(()=>{if(busy())return;if(--upN<=0)goNext();else paintNext()},1000)}
   paintNext();app.classList.add('upnext');$('upnext').hidden=false}
 function hideNext(){clearInterval(upT);upT=0;upNx=-1;app.classList.remove('upnext');$('upnext').hidden=true}
-function goNext(){const i=upNx;hideNext();if(i>=0&&lib[i])load(lib[i].f,lib[i].key)}
+function goNext(opt){const i=upNx;hideNext();if(i>=0&&lib[i])load(lib[i].f,lib[i].key,opt)}
 $('unGo').onclick=()=>{goNext();goFull()};
 $('unStay').onclick=hideNext;
 // playing the video that ended again, or moving in it, puts the card away
@@ -1079,7 +1080,8 @@ function cmd(c){
   if(c.startsWith('ping-')){pub('pong-'+c.slice(5)).catch(()=>{});lastCmd={c:'test from the controller',at:Date.now()};gotCmd=true;paintStat();flash('Test from the controller received');return}
   // remote commands show nothing on the player (no controls, seek bar or message), so nothing covers text in the video
   const wasPlaying=!v.paused;
-  if(upNx>=0&&(c==='toggle'||c==='playpause'||c==='play')){goNext();hideNow()}
+  if(upNx>=0&&(c==='toggle'||c==='playpause'||c==='play'))goNext({resume:true,quiet:true}); // as the card's question would be answered: Resume
+  else if(asking&&(c==='toggle'||c==='playpause'||c==='play')){answered();if(v.src)v.play().catch(()=>{})} // an MKV still being prepared plays once ready
   else if(upNx>=0&&c==='pause')hideNext();
   else if(c==='toggle'||c==='playpause')toggle();
   else if(c==='play')play();
