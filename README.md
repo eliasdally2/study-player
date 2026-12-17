@@ -20,6 +20,10 @@ When a video in a folder ends, the next one in the same folder is offered (**Pla
 
 While a video opens, its name shows where the picture will be; when playback waits for the file, a spinner appears after a moment.
 
+## Look
+
+The sidebar, Settings and the start screen are light or dark as the device is; Settings → **Picture and look** → *Appearance* can keep them light or dark instead, and the colour theme (five, each with a light and a dark version) is chosen there too. The video and its own controls always stay dark. The pages follow one set of design rules: spacing from 3 · 5 · 8 · 13 · 21 · 34 px, corners of 8, 13 and 21 px, every colour a named token, text contrast of at least 4.5:1, motion no longer than 250 ms and none when the device asks for less motion, chosen things marked with a tick or a border rather than colour alone. `tests/design.test.js` checks them.
+
 ## Subtitles
 
 Tap **Subtitles** while a video plays to:
@@ -43,4 +47,4 @@ Included third-party code keeps its own licence:
 
 Tests: `node --test` (Node 22 and Playwright with Chromium; Firebase and OpenSubtitles are faked locally).
 
-Device simulations, on demand: `tests/devices.sim.js` runs the main flows (first setup, the QR code read from a screenshot and opened on a phone, the phone's test, a folder, the remote, Up next, the resume card, Settings, an MKV opening) at iPad, iPhone and Mac sizes in Chromium, saves screenshots, and fails on controls that are cut off, covered, overlapping or under 44 px, or text under 11 px. It needs `npm i jsqr pngjs` (see the top of the file). It emulates screen size, touch and pixel density, not Safari itself.
+Device simulations, on demand: `tests/devices.sim.js` runs the main flows (first setup, the QR code read from a screenshot and opened on a phone, the phone's test, a folder, the remote, Up next, the resume card, Settings, an MKV opening) at iPad, iPhone and Mac sizes in Chromium, saves screenshots, and fails on controls that are cut off, covered, overlapping or under 44 px, or text under 11 px. It needs `npm i jsqr pngjs` (see the top of the file); `SCHEME=dark` runs it with the devices set to dark. It emulates screen size, touch and pixel density, not Safari itself.

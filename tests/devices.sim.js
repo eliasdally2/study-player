@@ -9,6 +9,7 @@
 // not read, and controls that are cut off, covered, overlapping or smaller than 44 px, or text under 11 px.
 // Run:  npm i --prefix <folder> jsqr pngjs
 //       NODE_PATH=$(npm root -g):<folder>/node_modules node tests/devices.sim.js [screenshot folder] [device name part]
+//       SCHEME=dark ... runs it with the devices set to dark (light by default)
 const fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');
 const { devices } = require('playwright');
@@ -18,6 +19,7 @@ const { audit } = require('./audit');
 
 const OUT = path.resolve(process.argv[2] || path.join(os.tmpdir(), 'study-player-sim'));
 const ONLY = (process.argv[3] || '').toLowerCase();
+const SCHEME = process.env.SCHEME === 'dark' ? 'dark' : 'light';
 const CLIP = path.join(__dirname, 'clip.webm'); // 30 s
 const MKV = path.join(__dirname, 'Some.Show.S01E02.1080p.WEB-DL.x264.mkv');
 const dev = n => { const { defaultBrowserType, ...d } = devices[n]; return d };
@@ -50,7 +52,7 @@ async function runDevice(d) {
   const dir = path.join(OUT, d.name.replace(/\W+/g, '-').toLowerCase());
   fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   const steps = [], problems = [], phoneErrors = []; let n = 0;
-  const c = course(), t = await openPage({ role: '', code: '', context: d.ctx });
+  const c = course(), t = await openPage({ role: '', code: '', context: { ...d.ctx, colorScheme: SCHEME } });
   const page = t.page, touch = !!d.ctx.hasTouch;
   const tap = (p, sel) => p !== page || touch ? p.tap(sel) : p.click(sel); // the phones are touch screens
   const until = (p, fn, arg, timeout = 15000) => p.waitForFunction(fn, arg, { timeout });
@@ -83,7 +85,7 @@ async function runDevice(d) {
     const url = await readQR(page);
     if (!/\/setup\.html#studyplay-[a-z0-9]+\.[a-z0-9]+@/.test(url)) throw new Error('the QR code did not read: ' + JSON.stringify(url));
     // the phone: the Camera opens the setup page, then the controller panel, then the test
-    phoneCtx = await page.context().browser().newContext({ ...PHONES[d.phone], ignoreHTTPSErrors: true });
+    phoneCtx = await page.context().browser().newContext({ ...PHONES[d.phone], colorScheme: SCHEME, ignoreHTTPSErrors: true });
     phone = await phoneCtx.newPage(); phone.on('pageerror', e => phoneErrors.push(e.message));
     await phone.goto(url); await shot(phone, 'setup page from the QR code', d.phone);
     await phone.tap('#open'); await phone.waitForURL(/as=controller/);
